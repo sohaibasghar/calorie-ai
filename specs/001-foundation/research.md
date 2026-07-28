@@ -18,6 +18,26 @@ Every version below was checked against the registry on 2026-07-28 rather than r
 
 **Alternatives considered**: Prisma and Drizzle — both rejected by the constitution and PRD, which name TypeORM. Pinning `typeorm@0.3.x` — rejected: `@nestjs/typeorm@11` supports 1.x, and deliberately starting on a superseded major buys nothing.
 
+### 1.x API deltas, verified against the installed package (T002)
+
+Installed: `typeorm@1.1.0`. Checked by reading `backend/node_modules/typeorm` rather than by recall. Good news first — **most of what the plan assumed is intact**:
+
+- `DataSource` exists and takes a single options argument. All the decorators the data model needs are present: `Entity`, `Column`, `PrimaryGeneratedColumn`, `Index`, `Unique`, `Check`, `ManyToOne`, `OneToOne`, `JoinColumn`, `CreateDateColumn`, `UpdateDateColumn`, plus `Repository` and `EntityManager`.
+- Options still include `synchronize`, `migrations`, `migrationsRun`, `entities`, and `logging`, so the DataSource shape in the plan holds. Postgres credentials still accept `url` and `ssl`, so `DATABASE_URL` and `DATABASE_SSL` map straight across.
+- The CLI still ships `migration:generate`, `migration:run`, `migration:revert`, and `migration:show`.
+
+**Deltas that will break a 0.3.x-shaped example:**
+
+| 0.3.x | 1.1.0 | Impact |
+|---|---|---|
+| `PostgresConnectionOptions` | **`PostgresDataSourceOptions`** | The old type name is gone entirely. Typing the DataSource options against the old name fails to compile |
+| `Connection` | **removed** | No legacy alias; `typeorm.Connection` is `undefined` at runtime |
+| `createConnection()` | **removed** | `typeorm.createConnection` is `undefined`. Only `new DataSource(...)` remains |
+
+`MigrationInterface` and `QueryRunner` are type-only exports, so they are absent from the runtime export list — that is expected, not a delta.
+
+**Practical consequence**: the `nestjs-best-practices` skill's database snippets use `TypeOrmModule.forRoot` shapes that are still valid, but any example reaching for `createConnection` or `Connection` — which is most pre-1.0 material — is dead code here. Verify against typings when writing T013 and T019 rather than pattern-matching from memory.
+
 ---
 
 ## 2. Tailwind version under NativeWind
@@ -156,7 +176,30 @@ Every version below was checked against the registry on 2026-07-28 rather than r
 
 MMKV rather than the keychain, because an appearance choice is a preference and not a credential — and because MMKV is synchronous. FR-033 and SC-014 require no frame to be drawn in the wrong appearance, and only a synchronous read before first render achieves that. An async read guarantees a visible flash on every cold start.
 
-**To verify against the installed package before writing code**: NativeWind 4's exact mechanism for setting the appearance imperatively and for the `system` mode, and whether `darkMode` needs configuring in the Tailwind config. Read the typings in `app/node_modules/nativewind` rather than trusting a remembered API — the same discipline as TypeORM in §1, and for the same reason: this library changed shape substantially at v4.
+### Verified against the installed package (T009)
+
+Installed: `nativewind@4.2.6`. Read from `app/node_modules/nativewind/dist` and its `react-native-css-interop` dependency. **The API is a better fit than the plan assumed:**
+
+```ts
+import { colorScheme, useColorScheme } from 'nativewind';
+
+colorScheme.set('light' | 'dark' | 'system');   // exactly our three states
+colorScheme.get();                              // resolved 'light' | 'dark'
+
+const { colorScheme, setColorScheme, toggleColorScheme } = useColorScheme();
+// colorScheme: 'light' | 'dark' | undefined
+```
+
+`colorScheme.set` accepts `'system'` natively, and `get` returns the *resolved* value. Two requirements therefore come almost free:
+
+- **FR-034** (follow the device without a restart) is handled by NativeWind itself while the value is `'system'`. No `Appearance` listener of our own.
+- **Story 6 scenario 5** (an explicit choice is never overridden) follows from storing the preference — `'light'`/`'dark'`/`'system'` — rather than the resolved value. Store the *preference*, pass it straight to `colorScheme.set`, and the override behaviour is correct by construction.
+
+**FR-033** (no frame in the wrong appearance) is the one part that is still on us: call `colorScheme.set(storedPreference)` at module initialisation, from the synchronous MMKV read, before the first render.
+
+**`darkMode` does need configuring.** The preset's `dark-mode` plugin branches on the Tailwind `darkMode` config: `"media"` or unset follows the OS only, while `"class"` enables the imperative control we need. Set `darkMode: 'class'` in `app/tailwind.config.js` (T027) or `colorScheme.set` will not take effect.
+
+**Consequence for the store**: `appearance.store.ts` holds the preference and is the source of truth for persistence; NativeWind holds the resolved appearance and is the source of truth for rendering. Components read neither — they read semantic tokens (Principle XVI).
 
 **Two integration points that will look like defects if missed:**
 

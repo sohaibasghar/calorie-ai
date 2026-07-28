@@ -1,5 +1,9 @@
 module.exports = {
-  presets: ['module:@react-native/babel-preset'],
+  presets: [
+    'module:@react-native/babel-preset',
+    // NativeWind's JSX transform. Must come after the RN preset.
+    'nativewind/babel',
+  ],
   plugins: [
     [
       'module:react-native-dotenv',
@@ -13,5 +17,8 @@ module.exports = {
         allowUndefined: true,
       },
     ],
+    // react-native-reanimated's plugin MUST be listed last. Anything after it
+    // is not processed, which shows up as animations silently not running.
+    'react-native-reanimated/plugin',
   ],
 };

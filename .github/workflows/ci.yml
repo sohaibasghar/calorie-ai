@@ -1,0 +1,78 @@
+name: CI
+
+# Two independent jobs, one per project. They share no steps, no cache key, and
+# no working directory — constitution Principle 0 is a build boundary, and a
+# single job running both would quietly recreate the coupling.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    name: backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      # verify runs the e2e suite, which boots AppModule and therefore validates
+      # env. Without a .env it fails at boot rather than in a test.
+      - run: cp .env.example .env
+      - run: npm run verify
+
+  app:
+    name: app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      # Env values are inlined at bundle time; check:env compares .env.example
+      # against src/config and rejects anything secret-looking.
+      - run: cp .env.example .env
+      - run: npm run verify
+
+      # Principle VI: generated.ts is committed and must match the committed
+      # openapi.json snapshot. Regenerating and diffing turns contract drift into
+      # a red build instead of a runtime undefined.
+      - name: Assert generated API types are up to date
+        run: |
+          if [ -f openapi.json ]; then
+            npm run api:types
+            git diff --exit-code src/lib/api/generated.ts
+          else
+            echo "No openapi.json snapshot yet (arrives with T049) — skipping."
+          fi
+
+  fixtures:
+    name: safety-rail fixture parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Principle V: the duplicated safety-rail vectors must stay byte-for-byte
+      # identical. This carve-out survived the 3.0.0 amendment that dropped the
+      # general testing requirement. The fixtures arrive with 010-weight-planning.
+      - name: Diff duplicated safety-rail fixtures
+        run: |
+          a=backend/test/fixtures/safety-rails.vectors.json
+          b=app/src/domain/planning/__fixtures__/safety-rails.vectors.json
+          if [ -f "$a" ] || [ -f "$b" ]; then
+            diff "$a" "$b"
+          else
+            echo "Fixtures not present yet (arrive with 010-weight-planning) — skipping."
+          fi
