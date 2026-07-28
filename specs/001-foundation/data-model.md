@@ -4,9 +4,22 @@
 
 Three tables. Entities are derived from the spec's Key Entities section, amended by the 2026-07-28 clarifications: there is **no verified state** on a user, and **a person holds exactly one identity, permanently**.
 
-TypeORM `@Entity` classes are persistence models living in `modules/<x>/infrastructure/`. Application services depend on repository ports in `modules/<x>/domain/ports/` and never import `typeorm` (Principle VIII).
+All entities live in `backend/src/database/entities/` and extend `base.entity.ts`, which supplies `id` (uuid), `created_at`, and `updated_at` — so those three columns are not repeated per table and every table carries the same audit shape. Services inject their repositories directly with `@InjectRepository`; there is no repository port, because a port over a single database is indirection without a payoff (constitution 3.1.0, Principle VIII).
+
+Column names are snake_case, set explicitly on each `@Column`. Getting this wrong is not cosmetic: the generated `CHECK` constraint below references column names literally, and a camelCase/snake_case mismatch produces SQL that fails at `CREATE TABLE`.
 
 ---
+
+## Inherited from `base.entity.ts`
+
+Every table below carries these three columns from `BaseEntity` rather than
+declaring them itself:
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | `uuid` | PK, default `uuid_generate_v4()` | `@PrimaryGeneratedColumn('uuid')`. The uuid-ossp extension is enabled by the first migration — see the note at the end on why this beat `gen_random_uuid()` |
+| `created_at` | `timestamptz` | not null, default now | |
+| `updated_at` | `timestamptz` | not null, default now | On every table, including insert-and-revoke ones like `sessions`: a uniform audit shape is worth more than a saved column |
 
 ## users
 
@@ -14,17 +27,16 @@ The person. One row per account.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
-| `id` | `uuid` | PK, generated | |
-| `email` | `citext` or `varchar(320)` | **unique**, not null | Stored lower-cased; see uniqueness note |
+| `email` | `varchar(320)` | not null, **unique on `lower(email)`** | Stored lower-cased. The uniqueness is a functional index, hand-added in the migration |
 | `display_name` | `varchar(80)` | nullable | Optional, user-editable (FR-027) |
-| `created_at` | `timestamptz` | not null, default now | UTC instant |
-| `updated_at` | `timestamptz` | not null | |
 
 **Deliberately absent**: any `email_verified` / `verified_at` column. FR-005 forbids a verified state, and leaving a nullable column "for later" would invite code to branch on it.
 
 **Email uniqueness is the load-bearing constraint here.** FR-009 (sign-up says an address is already registered) and FR-008 (Google sign-in on a known address is refused) both depend on exactly one account per address. Enforce it in the database, not only in application code, or a concurrent double sign-up creates two accounts for one address and both requirements silently break.
 
-Comparison must be case-insensitive: `Alice@x.com` and `alice@x.com` are the same address for this purpose. Either use `citext`, or store a lower-cased value and put the unique index on it. Decide once and apply it to every lookup path, including the Google refusal check.
+Comparison must be case-insensitive: `Alice@x.com` and `alice@x.com` are the same address. **As built**, this is `CREATE UNIQUE INDEX uq_users_email_lower ON users (lower(email))`, added by hand in the migration and marked `HAND-ADDED`, because TypeORM cannot express a functional index through a decorator. `citext` was the alternative and was not used.
+
+This index went missing twice during implementation — once when the `@Index` decorator was removed in favour of the functional version, and once when a scripted edit failed to match the regenerated migration's formatting. Both times the schema created cleanly and accepted `Alice@x.com` and `alice@x.com` side by side. If this migration is ever regenerated, **verify the index exists in the database**, not merely in the file.
 
 ---
 
@@ -34,12 +46,10 @@ How a person proves who they are. **Exactly one row per user** in this feature �
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
-| `id` | `uuid` | PK, generated | |
 | `user_id` | `uuid` | FK → `users.id`, **unique**, on delete cascade | Unique is what forbids a second identity |
 | `provider` | `varchar(20)` | not null | `password` \| `google` |
 | `password_hash` | `text` | nullable | Present only when `provider = 'password'` |
 | `provider_subject` | `varchar(255)` | nullable, unique with `provider` | Google's stable subject claim; not the email |
-| `created_at` | `timestamptz` | not null | |
 
 **Constraints worth writing explicitly:**
 
@@ -59,14 +69,12 @@ One row per issued refresh token. Rotated on every use, stored hashed.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
-| `id` | `uuid` | PK, generated | |
 | `user_id` | `uuid` | FK → `users.id`, on delete cascade, indexed | |
 | `token_hash` | `char(64)` | **unique**, not null | SHA-256 of the opaque token; never the token itself |
 | `expires_at` | `timestamptz` | not null, indexed | ~30 days from issue |
 | `used_at` | `timestamptz` | nullable | Set on exchange; presence means "already rotated" |
 | `revoked_at` | `timestamptz` | nullable | Set on sign-out or on reuse detection |
 | `replaced_by_id` | `uuid` | nullable, FK → `sessions.id` | The successor row; forms the rotation chain |
-| `created_at` | `timestamptz` | not null | |
 
 **State transitions** — a session is exactly one of:
 
@@ -91,12 +99,10 @@ Single-use, time-limited reset tokens.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
-| `id` | `uuid` | PK, generated | |
 | `user_id` | `uuid` | FK → `users.id`, on delete cascade, indexed | |
 | `token_hash` | `char(64)` | **unique**, not null | SHA-256; the plaintext exists only in the email |
 | `expires_at` | `timestamptz` | not null | 24 hours (spec Assumptions) |
 | `used_at` | `timestamptz` | nullable | Enforces single use |
-| `created_at` | `timestamptz` | not null | |
 
 **Non-disclosure (FR-010) constrains the write path**, not just the response. A request for an unregistered address must do the same observable work as one for a registered address: the rate limit is applied first, the response is identical, and no timing difference reveals whether a row was written. The simplest honest implementation is to always return the same response immediately and do the lookup-and-send afterwards, off the request path.
 

@@ -42,23 +42,23 @@ description: "Task list for 001-foundation"
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-**Purpose**: Database, contract pipeline, error vocabulary, app infrastructure, and the design token system. **No user story can start until this is done.**
+**Purpose**: Database, contract pipeline, error vocabulary, app foundation, and the design token system. **No user story can start until this is done.**
 
 **⚠️ The token system (T024–T027) is here, not in US6.** Every component in this release consumes it. Building components first means rebuilding them, which is why the P3 toggle and the non-optional token architecture live in different phases.
 
 ### Backend foundation
 
-- [ ] T013 [backend] Create the standalone DataSource in `backend/src/infrastructure/database/data-source.ts`, `synchronize: false`, entity glob over `src/modules/*/infrastructure/*.entity.ts`, migrations dir `src/infrastructure/database/migrations`, SSL and logging from validated env
-- [ ] T014 [backend] Create `backend/src/infrastructure/database/database.module.ts` wiring `TypeOrmModule.forRootAsync` from `ConfigService`, and register it in `backend/src/app.module.ts`
-- [ ] T015 [P] [backend] Create `users` entity in `backend/src/modules/users/infrastructure/user.entity.ts` per data-model.md: uuid PK, case-insensitively unique email, nullable `display_name`, timestamps. **No `email_verified` column** (FR-005)
-- [ ] T016 [P] [backend] Create `auth_identities` entity in `backend/src/modules/auth/infrastructure/identity.entity.ts`: `UNIQUE(user_id)` enforcing one identity per person (FR-007), `UNIQUE(provider, provider_subject)`, and the check constraint tying `password_hash`/`provider_subject` to `provider`
-- [ ] T017 [P] [backend] Create `sessions` entity in `backend/src/modules/auth/infrastructure/session.entity.ts`: unique `token_hash`, `expires_at`, `used_at`, `revoked_at`, self-referencing `replaced_by_id`
-- [ ] T018 [P] [backend] Create `password_resets` entity in `backend/src/modules/auth/infrastructure/password-reset.entity.ts`: unique `token_hash`, `expires_at`, `used_at`
-- [ ] T019 [backend] Generate the first migration into `backend/src/infrastructure/database/migrations/`, then **read the generated SQL before committing** and verify every unique constraint from data-model.md is present, `down` reverses `up`, and re-running is a no-op (depends on T013–T018)
-- [ ] T020 [P] [backend] Define the error contract in `backend/src/contracts/error.contract.ts` and the domain error base with the stable codes in `backend/src/common/errors/domain-error.ts`, per contracts/README.md
-- [ ] T021 [backend] Implement the global exception filter in `backend/src/common/filters/all-exceptions.filter.ts` mapping domain errors to the single response shape, leaking no internal detail on 500, and register it in `backend/src/main.ts` (FR-027)
-- [ ] T022 [P] [backend] Add the request-logging interceptor in `backend/src/common/interceptors/request-logging.interceptor.ts` — method, path, status, duration only, never bodies, tokens, or email addresses
-- [ ] T023 [backend] Configure `ThrottlerModule` in `backend/src/app.module.ts` and wire `nestjs-zod` global validation + Swagger document generation in `backend/src/main.ts` (FR-030)
+- [x] T013 [backend] Create the standalone DataSource in `backend/src/database/data-source.ts`, `synchronize: false`, entity glob over `src/database/entities/*.entity.ts`, migrations dir `src/database/migrations`, SSL and logging from validated env
+- [x] T014 [backend] Create `backend/src/database/database.module.ts` wiring `TypeOrmModule.forRootAsync` from `ConfigService`, and register it in `backend/src/app.module.ts`
+- [x] T015 [P] [backend] Create `base.entity.ts` (id, created_at, updated_at) and the `users` entity in `backend/src/database/entities/` per data-model.md: uuid PK, case-insensitively unique email, nullable `display_name`, timestamps. **No `email_verified` column** (FR-005)
+- [x] T016 [P] [backend] Create `auth_identities` entity in `backend/src/database/entities/identity.entity.ts`: `UNIQUE(user_id)` enforcing one identity per person (FR-007), `UNIQUE(provider, provider_subject)`, and the check constraint tying `password_hash`/`provider_subject` to `provider`
+- [x] T017 [P] [backend] Create `sessions` entity in `backend/src/database/entities/session.entity.ts`: unique `token_hash`, `expires_at`, `used_at`, `revoked_at`, self-referencing `replaced_by_id`
+- [x] T018 [P] [backend] Create `password_resets` entity in `backend/src/database/entities/password-reset.entity.ts`: unique `token_hash`, `expires_at`, `used_at`
+- [x] T019 [backend] Generate the first migration into `backend/src/database/migrations/`, then **read the generated SQL before committing** and verify every unique constraint from data-model.md is present, `down` reverses `up`, and re-running is a no-op (depends on T013–T018)
+- [x] T020 [P] [backend] Define the error contract in `backend/src/contracts/error.contract.ts` and the domain error base with the stable codes in `backend/src/common/errors/domain-error.ts`, per contracts/README.md
+- [x] T021 [backend] Implement the global exception filter in `backend/src/common/filters/all-exceptions.filter.ts` mapping domain errors to the single response shape, leaking no internal detail on 500, and register it in `backend/src/main.ts` (FR-027)
+- [x] T022 [P] [backend] Add the request-logging interceptor in `backend/src/common/interceptors/request-logging.interceptor.ts` — method, path, status, duration only, never bodies, tokens, or email addresses
+- [x] T023 [backend] Configure `ThrottlerModule` in `backend/src/app.module.ts` and wire `nestjs-zod` global validation + Swagger document generation in `backend/src/main.ts` (FR-030)
 
 ### App foundation — design tokens first
 
@@ -89,19 +89,19 @@ description: "Task list for 001-foundation"
 
 ### Backend
 
-- [ ] T035 [P] [backend] Declare the auth ports in `backend/src/modules/auth/domain/ports/`: `identity.repository.port.ts`, `session.repository.port.ts`, `password-reset.repository.port.ts`, `google-identity.port.ts`, `mailer.port.ts`, `password-hasher.port.ts` (Principle VIII — application code depends on these, never an SDK)
-- [ ] T036 [P] [backend] Declare the user repository port in `backend/src/modules/users/domain/ports/user.repository.port.ts` and the domain user in `backend/src/modules/users/domain/user.ts`
-- [ ] T037 [P] [backend] Implement the argon2id hasher in `backend/src/modules/auth/infrastructure/argon2-password-hasher.ts`, with the chosen cost parameters commented as a security decision (research §4)
-- [ ] T038 [P] [backend] Implement the Google adapter in `backend/src/infrastructure/identity/google-identity.adapter.ts` verifying signature, issuer, audience against `GOOGLE_CLIENT_ID`, and expiry; return subject, email, and the provider's `email_verified` claim
-- [ ] T039 [P] [backend] Implement the mailer adapter in `backend/src/infrastructure/mail/nodemailer-mailer.adapter.ts` from `SMTP_URL` and `MAIL_FROM`
-- [ ] T040 [P] [backend] Implement the TypeORM repositories in `backend/src/modules/auth/infrastructure/` and `backend/src/modules/users/infrastructure/`, satisfying the ports from T035–T036
+- [ ] T035 [P] [backend] Declare the auth ports in `backend/src/auth/ports/`: `google-identity.port.ts`, `mailer.port.ts`, `password-hasher.port.ts` — external systems only (Principle VIII — application code depends on these, never an SDK)
+- [ ] T036 [P] [backend] Implement `UsersService` skeleton in `backend/src/users/users.service.ts` injecting the `User` repository directly
+- [ ] T037 [P] [backend] Implement the argon2id hasher in `backend/src/auth/argon2-password-hasher.ts`, with the chosen cost parameters commented as a security decision (research §4)
+- [ ] T038 [P] [backend] Implement the Google adapter in `backend/src/integrations/identity/google-identity.adapter.ts` verifying signature, issuer, audience against `GOOGLE_CLIENT_ID`, and expiry; return subject, email, and the provider's `email_verified` claim
+- [ ] T039 [P] [backend] Implement the mailer adapter in `backend/src/integrations/mail/nodemailer.adapter.ts` from `SMTP_URL` and `MAIL_FROM`
+- [ ] T040 [P] [backend] Wire `TypeOrmModule.forFeature` in `backend/src/auth/auth.module.ts` and `backend/src/users/users.module.ts`; services inject repositories directly (no repository ports — constitution 3.1.0)
 - [ ] T041 [P] [backend] Define the auth and user zod contracts in `backend/src/contracts/auth.contract.ts` and `user.contract.ts` — register, login, google, refresh, logout, reset-request, reset, and the `User`, `Tokens`, `Session` shapes from contracts/endpoints.md
-- [ ] T042 [backend] Implement registration in `backend/src/modules/auth/application/auth.service.ts`: create user + identity + first session in **one transaction**, reject a taken address with `email_already_registered`, enforce the 12-character minimum (FR-001, FR-002, FR-006, FR-009)
+- [ ] T042 [backend] Implement registration in `backend/src/auth/auth.service.ts`: create user + identity + first session in **one transaction**, reject a taken address with `email_already_registered`, enforce the 12-character minimum (FR-001, FR-002, FR-006, FR-009)
 - [ ] T043 [backend] Implement password sign-in in the same service, returning `invalid_credentials` identically for an unknown address and a wrong password, and for an address held by a Google account (contracts/endpoints.md)
 - [ ] T044 [backend] Implement Google sign-in in the same service: sign in an existing Google identity, create an account for a new address, and **refuse with `identity_route_conflict`** when the address belongs to a password account — creating no second account (FR-007, FR-008, SC-011)
-- [ ] T045 [backend] Implement password reset in `backend/src/modules/auth/application/password-reset.service.ts`: identical response and timing for registered and unregistered addresses, rate limit applied **before** the account lookup, lookup and send off the request path, single-use expiring token, and revoke the user's sessions on success (FR-010, FR-011, FR-031)
-- [ ] T046 [backend] Implement the auth controller in `backend/src/modules/auth/presentation/auth.controller.ts` for register, login, google, reset-request, and reset, with per-route throttles
-- [ ] T047 [backend] Implement the health module in `backend/src/modules/health/` returning `{status, database}` and 503 when the database is unreachable
+- [ ] T045 [backend] Implement password reset in `backend/src/auth/password-reset.service.ts`: identical response and timing for registered and unregistered addresses, rate limit applied **before** the account lookup, lookup and send off the request path, single-use expiring token, and revoke the user's sessions on success (FR-010, FR-011, FR-031)
+- [ ] T046 [backend] Implement the auth controller in `backend/src/auth/auth.controller.ts` for register, login, google, reset-request, and reset, with per-route throttles
+- [ ] T047 [backend] Implement the health module in `backend/src/health/` returning `{status, database}` and 503 when the database is unreachable
 - [ ] T048 [backend] Run `npm run openapi:emit` and commit `backend/openapi.json`
 
 ### App
@@ -128,8 +128,8 @@ description: "Task list for 001-foundation"
 
 ### Backend
 
-- [ ] T056 [backend] Implement session issue, rotation, and reuse detection in `backend/src/modules/auth/application/session.service.ts`: opaque refresh token stored as a SHA-256 hash, rotated on every exchange, and presenting an already-used or revoked row revokes the whole `replaced_by_id` chain (FR-013, research §5)
-- [ ] T057 [backend] Add refresh and logout routes to `backend/src/modules/auth/presentation/auth.controller.ts`; logout is idempotent and returns 204 for an unknown or already-revoked token
+- [ ] T056 [backend] Implement session issue, rotation, and reuse detection in `backend/src/auth/session.service.ts`: opaque refresh token stored as a SHA-256 hash, rotated on every exchange, and presenting an already-used or revoked row revokes the whole `replaced_by_id` chain (FR-013, research §5)
+- [ ] T057 [backend] Add refresh and logout routes to `backend/src/auth/auth.controller.ts`; logout is idempotent and returns 204 for an unknown or already-revoked token
 - [ ] T058 [P] [backend] Implement `JwtAuthGuard` in `backend/src/common/guards/jwt-auth.guard.ts` returning `unauthenticated` for a missing or invalid access token, and apply it to protected routes
 
 ### App
@@ -184,8 +184,8 @@ description: "Task list for 001-foundation"
 
 ### Backend
 
-- [ ] T074 [backend] Implement `UsersService` in `backend/src/modules/users/application/users.service.ts` against the user repository port, with display-name validation (≤80 chars, trimmed)
-- [ ] T075 [backend] Implement `GET /users/me` and `PATCH /users/me` in `backend/src/modules/users/presentation/users.controller.ts`, guarded, returning `validation_failed` with a stated reason on an invalid name
+- [ ] T074 [backend] Implement `UsersService` in `backend/src/users/users.service.ts` against the user repository port, with display-name validation (≤80 chars, trimmed)
+- [ ] T075 [backend] Implement `GET /users/me` and `PATCH /users/me` in `backend/src/users/users.controller.ts`, guarded, returning `validation_failed` with a stated reason on an invalid name
 - [ ] T076 [backend] Run `npm run openapi:emit` and commit the updated `backend/openapi.json`
 
 ### App
@@ -260,10 +260,10 @@ Constitution Principle 0 requires backend tasks to precede the app tasks that co
 ### Parallel example: Phase 2 entities
 
 ```bash
-Task: "Create users entity in backend/src/modules/users/infrastructure/user.entity.ts"
-Task: "Create auth_identities entity in backend/src/modules/auth/infrastructure/identity.entity.ts"
-Task: "Create sessions entity in backend/src/modules/auth/infrastructure/session.entity.ts"
-Task: "Create password_resets entity in backend/src/modules/auth/infrastructure/password-reset.entity.ts"
+Task: "Create users entity in backend/src/database/entities/user.entity.ts"
+Task: "Create auth_identities entity in backend/src/database/entities/identity.entity.ts"
+Task: "Create sessions entity in backend/src/database/entities/session.entity.ts"
+Task: "Create password_resets entity in backend/src/database/entities/password-reset.entity.ts"
 ```
 
 ---

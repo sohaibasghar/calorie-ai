@@ -123,7 +123,7 @@ Weight and diet planning features MUST enforce:
   logs. Streaks reward *logging consistency*, never *low intake*.
 
 **Enforced on both sides, independently.** The authoritative implementation is
-`backend/src/modules/body-metrics/domain/`. The app MUST refuse to render an
+`backend/src/body-metrics/`. The app MUST refuse to render an
 unsafe target even if the API returns one, via its own implementation in
 `app/src/domain/planning/`.
 
@@ -177,21 +177,34 @@ optimistic portion math and the server disagree, **the server value wins**.
 
 Adding a third duplication requires an amendment to this list.
 
-### VIII. Dependencies Point Inward
+### VIII. External Systems Are Reached Through Ports
 
-Server-side, external systems MUST be reached through a port defined in the
-domain layer and implemented by an adapter in `infrastructure/`. This applies
-to the vision provider, nutrition data providers, and object storage.
+`backend/src` follows NestJS resource conventions: one folder per feature owning
+its `*.controller.ts`, `*.service.ts`, `*.module.ts`, and `dto/`. Shared concerns
+live in `config/`, `common/`, `contracts/`, `database/`, and `integrations/`.
+There is no `infrastructure/` directory and no `domain/`, `application/`, or
+`presentation/` subfolder.
 
-Application services MUST depend on the port, never on a concrete SDK. No
-`openai`, `cloudinary`, or `typeorm` import may appear in an application
-service. The domain layer additionally imports no framework — no `@nestjs/*`,
-no `express`. Both are enforced by `no-restricted-imports` and
+**Every external system MUST be reached through a port**, declared as a plain
+interface or abstract class in `src/<feature>/ports/`, and implemented by an
+adapter in `src/integrations/<system>/`. This applies to the vision provider,
+nutrition data providers, object storage, outbound mail, and external identity
+providers.
+
+Code in `src/<feature>/ports/` and `src/shared/` MUST NOT import a provider SDK —
+no `openai`, `cloudinary`, `nodemailer`, `google-auth-library`, `bullmq`,
+`ioredis`, or `axios`. A port MUST NOT import `express`, and MUST NOT import the
+adapter that implements it. Enforced by `no-restricted-imports` and
 `boundaries/dependencies` in `backend/eslint.config.mjs`.
+
+**Database access is deliberately exempt.** Services inject TypeORM repositories
+directly with `@InjectRepository`, without a repository port. Ports exist for
+things that are genuinely swapped or A/B tested; a repository interface over a
+single database is indirection that buys nothing and costs a file per table.
 
 *Rationale:* the eval harness must swap model id, prompt version, and provider
 settings per request. With adapters that is configuration; without them it is a
-rewrite.
+rewrite. The database is not swapped, so it needs no such seam.
 
 ### IX. Persistence Is TypeORM Migrations, Never Sync
 
@@ -201,14 +214,30 @@ Migrations run as a deploy step, never on application boot. A literal
 `synchronize: true` anywhere in `backend/src` is rejected by
 `no-restricted-syntax`.
 
-TypeORM `@Entity` classes are persistence models, not domain models. They live
-in `modules/<x>/infrastructure/`. Application services depend on a repository
-port declared in `modules/<x>/domain/ports/`.
+**Every entity lives in `src/database/entities/`** and MUST extend
+`BaseEntity`, which supplies `id`, `created_at`, and `updated_at`. Migrations live
+in `src/database/migrations/`, and the standalone `DataSource` in
+`src/database/data-source.ts` is what the CLI loads — so a schema fix never
+depends on the application's module graph booting.
+
+Entity files are centralised, but each module MUST still declare the tables it is
+responsible for via `TypeOrmModule.forFeature`. Centralising the files buys one
+place to read the schema; it does not make every table everyone's business.
+
+A generated migration MUST be read before it is committed, and the two things
+TypeORM cannot express — a functional index, and enabling an extension — MUST be
+added by hand and marked `HAND-ADDED` so a later regeneration does not drop them.
+
+`migration:generate` MUST report "no changes" on a schema that is up to date. A
+migration that churns on every run — re-setting an identical default, re-adding an
+identical constraint — MUST be fixed rather than tolerated.
 
 Nutrition quantities MUST be stored as `numeric`, never `float`.
 
-*Rationale:* `synchronize: true` eventually drops a column of real user data,
-and float arithmetic makes totals irreproducible across queries.
+*Rationale:* `synchronize: true` eventually drops a column of real user data, and
+float arithmetic makes totals irreproducible across queries. Generate-churn is
+its own hazard: noise trains reviewers to skim generated migrations, which is
+precisely the discipline this principle depends on.
 
 ### X. The Inference Pipeline Is Composed of Independently Testable Steps
 
@@ -463,6 +492,23 @@ real devices for everything else.
 
 ### Amendment log
 
+**3.1.0 — 2026-07-29.** Rewrote Principles VIII and IX for the NestJS resource
+layout adopted in `001-foundation`, at the owner's direction. `infrastructure/`
+is gone: ports live in `src/<feature>/ports/`, adapters in
+`src/integrations/<system>/`, and there are no `domain/`/`application/`/
+`presentation/` subfolders. Entities are centralised in
+`src/database/entities/`, all extending a shared `BaseEntity`; migrations and the
+standalone DataSource live under `src/database/`.
+
+Two substantive changes rather than renaming. **Database access is now exempt from
+the port rule** — services inject TypeORM repositories directly, because a
+repository interface over a single database is indirection without a payoff; ports
+are reserved for systems that are genuinely swapped or A/B tested, which is what
+Principle VIII exists to protect. And **IX gained explicit migration-hygiene
+rules**: read a generated migration before committing, mark hand-added functional
+indexes and extensions so regeneration cannot drop them, and treat
+generate-churn as a defect, since noise is what trains reviewers to stop reading.
+
 **3.0.0 — 2026-07-28.** Replaced the Testing Requirements section with
 Verification Requirements. Automated tests are no longer required by default;
 a feature's `quickstart.md`, walked on real devices, is its verification of
@@ -517,4 +563,4 @@ narrowed to OpenAI; III and XI gained structured-output validation and pinned
 model-id requirements. Mobile paths updated from Expo Router to React
 Navigation.
 
-**Version:** 3.0.0 | **Ratified:** 2026-07-28 | **Last Amended:** 2026-07-28
+**Version:** 3.1.0 | **Ratified:** 2026-07-28 | **Last Amended:** 2026-07-29

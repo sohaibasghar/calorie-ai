@@ -49,7 +49,7 @@ Sequencing is backend first: it lands endpoints and emits `openapi.json`; the ap
 | V — Safety rails | No | N/A | No planning features. Spec collects no date of birth. |
 | VI — Contract defined once | Yes | **IN SCOPE** | zod schemas in `backend/src/contracts`, `nestjs-zod` for validation and Swagger, `openapi:emit` script, snapshot committed to `app/openapi.json`, `api:types` generating committed `generated.ts`, CI diff gate. |
 | VII — Budgeted duplication | Yes | **PASS** | This feature introduces neither of the two permitted duplications. No third one appears. |
-| VIII — Dependencies point inward | Yes | **IN SCOPE** | `GoogleIdentityPort` and `MailerPort` declared in `modules/auth/domain/ports`, adapters (`google-auth-library`, `nodemailer`) in `infrastructure/`. Repository ports per module. No SDK import in any application service. |
+| VIII — External systems via ports | Yes | **IN SCOPE** | `GoogleIdentityPort` and `MailerPort` declared in `src/auth/ports/`, adapters in `src/integrations/identity/` and `src/integrations/mail/`. Database access is exempt: services inject TypeORM repositories directly. Constitution amended to 3.1.0 to match. |
 | IX — TypeORM migrations, never sync | Yes | **IN SCOPE** | Standalone `DataSource` for the CLI, `synchronize: false` everywhere, first migration creating all three tables, migrations run as a deploy step. `no-restricted-syntax` already rejects `synchronize: true`. |
 | X — Pipeline steps | No | N/A | No inference pipeline. |
 | XI — Accuracy measured | No | N/A | No inference. |
@@ -95,69 +95,51 @@ specs/001-foundation/
 
 ```text
 backend/src/
-├── main.ts                          # exists — add global filter, Swagger, throttler
-├── app.module.ts                    # exists — wire the modules below
+├── main.ts                          # exists — global filter, validation, Swagger
+├── swagger.ts                       # NEW — document builder, separate from main.ts
+├── app.module.ts                    # exists — wires the modules below
 ├── config/                          # exists — env schema and validation
 ├── contracts/                       # NEW — zod schemas: the API contract authority
 │   ├── auth.contract.ts
 │   ├── user.contract.ts
-│   └── error.contract.ts
+│   └── error.contract.ts            # DONE
 ├── common/                          # NEW
-│   ├── filters/all-exceptions.filter.ts
+│   ├── errors/domain-error.ts       # DONE
+│   ├── filters/all-exceptions.filter.ts   # DONE
 │   ├── guards/jwt-auth.guard.ts
-│   ├── interceptors/request-logging.interceptor.ts
-│   └── errors/domain-error.ts        # domain error base + stable codes
-├── infrastructure/                  # NEW
-│   ├── database/
-│   │   ├── data-source.ts           # standalone, for the TypeORM CLI
-│   │   ├── database.module.ts
-│   │   └── migrations/
+│   └── interceptors/request-logging.interceptor.ts  # DONE
+├── database/                        # NEW — all persistence in one place
+│   ├── data-source.ts               # DONE — standalone, for the CLI
+│   ├── database.module.ts           # DONE
+│   ├── entities/                    # DONE — every entity, extending base
+│   │   ├── base.entity.ts           # id, created_at, updated_at
+│   │   ├── user.entity.ts
+│   │   ├── identity.entity.ts
+│   │   ├── session.entity.ts
+│   │   └── password-reset.entity.ts
+│   └── migrations/                  # DONE — InitialSchema
+├── integrations/                    # NEW — adapters, the outside world
 │   ├── identity/google-identity.adapter.ts
-│   └── mail/nodemailer-mailer.adapter.ts
-└── modules/                         # NEW
-    ├── health/                      # GET /health
-    ├── users/
-    │   ├── domain/{user.ts,ports/user.repository.port.ts}
-    │   ├── application/users.service.ts
-    │   ├── infrastructure/{user.entity.ts,typeorm-user.repository.ts}
-    │   └── presentation/users.controller.ts
-    └── auth/
-        ├── domain/
-        │   ├── {identity.ts,session.ts,password-reset.ts}
-        │   └── ports/{identity.repository.port.ts,session.repository.port.ts,
-        │              password-reset.repository.port.ts,
-        │              google-identity.port.ts,mailer.port.ts,password-hasher.port.ts}
-        ├── application/{auth.service.ts,session.service.ts,password-reset.service.ts}
-        ├── infrastructure/{identity.entity.ts,session.entity.ts,
-        │                  password-reset.entity.ts,typeorm-*.repository.ts,
-        │                  argon2-password-hasher.ts}
-        └── presentation/auth.controller.ts
-
-app/
-├── openapi.json                     # NEW — committed snapshot from backend
-├── scripts/check-env-example.mjs    # exists
-└── src/                             # NEW (only src/config exists today)
-    ├── navigation/{RootNavigator,AuthStack,AppDrawer,TabNavigator,types}.tsx
-    ├── theme/
-    │   ├── palette.ts               # raw scales — never imported by a component
-    │   ├── semantic.ts              # roles per appearance: light + dark maps
-    │   ├── scale.ts                 # spacing, radii, typography (appearance-independent)
-    │   ├── navigation-theme.ts      # React Navigation theme built from the same roles
-    │   └── index.ts
-    ├── components/ui/{Button,Input,Card,Sheet,Toast,Skeleton}.tsx
-    ├── components/{ErrorBoundary,OfflineBanner}.tsx
-    ├── store/{auth.store.ts,appearance.store.ts}
-    ├── config/                      # exists — env
-    ├── lib/
-    │   ├── api/{client.ts,generated.ts,errors.ts,endpoints/{auth,users}.ts}
-    │   ├── query/{client.ts,persister.ts,setup.ts}
-    │   └── storage/{mmkv.ts,keychain.ts}
-    └── features/
-        ├── auth/{api,hooks,screens}/…       # SignIn, SignUp, ForgotPassword
-        └── profile/{api,hooks,services,screens}/…   # the reference slice
+│   └── mail/nodemailer.adapter.ts
+├── scripts/emit-openapi.ts          # DONE
+├── health/                          # DONE
+│   ├── health.controller.ts
+│   └── health.module.ts
+├── users/
+│   ├── users.module.ts              # DONE
+│   ├── users.controller.ts
+│   └── users.service.ts
+└── auth/
+    ├── auth.module.ts               # DONE
+    ├── auth.controller.ts
+    ├── auth.service.ts
+    ├── session.service.ts
+    ├── password-reset.service.ts
+    ├── dto/
+    └── ports/{google-identity,mailer,password-hasher}.port.ts
 ```
 
-**Structure Decision**: Two independent trees, exactly as PRD §3 and §6 prescribe and as the already-configured boundary lint rules expect. The `app/src` element patterns in `app/eslint.config.mjs` (`src/features/*/screens/**`, `src/lib/api/**`, `src/domain/**`, …) and the backend's (`src/modules/*/domain/**`, `src/infrastructure/**`, …) were written and verified against fixtures during base setup, so every directory above already has a declared layer. `boundaries/no-unknown-files` will reject any directory not in that list, which is the intended forcing function.
+**Structure Decision**: Two independent trees, exactly as PRD §3 and §6 prescribe and as the already-configured boundary lint rules expect. The `app/src` element patterns in `app/eslint.config.mjs` (`src/features/*/screens/**`, `src/lib/api/**`, `src/domain/**`, …) and the backend's (`src/*/ports/**`, `src/database/entities/**`, `src/integrations/**`, …) were written and verified against fixtures during base setup, so every directory above already has a declared layer. `boundaries/no-unknown-files` will reject any directory not in that list, which is the intended forcing function.
 
 `app/src/domain/` is deliberately **not** created in this feature — nothing here is cross-feature pure logic. It arrives with `002-food-catalog`.
 

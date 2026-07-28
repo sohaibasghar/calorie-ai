@@ -82,9 +82,9 @@ Dropping the shared package moves work; it doesn't delete it. Each item needs a 
 | Was in `packages/core` | New home | Duplicated? |
 |---|---|---|
 | API request/response zod schemas | `backend/src/contracts/**` — sole authority | No. `app/` consumes generated types (§3.1) |
-| Vision output schema | `backend/src/modules/analysis/contracts/**` | No. Server-only; never reaches the client |
+| Vision output schema | `backend/src/analysis/contracts/**` | No. Server-only; never reaches the client |
 | Nutrition math (grams × per-100g, aggregation) | `backend/src/shared/nutrition/**` is authoritative | Yes, partially — see below |
-| M2 formulas + safety rail validators | `backend/src/modules/body-metrics/domain/**` | Yes, deliberately — see below |
+| M2 formulas + safety rail validators | `backend/src/body-metrics/**` | Yes, deliberately — see below |
 | Domain enums (meal type, log source, confidence) | Generated into `app/src/lib/api/generated.ts` from the OpenAPI enum | No |
 
 **The server is the authority for every computed number.** Totals, macros, BMR, TDEE, and deficit targets are computed server-side and sent to the client. The client does not recompute them to display them.
@@ -342,37 +342,55 @@ One deployable, internally partitioned by domain — not by layer. `MealsModule`
 backend/src/
 ├── main.ts
 ├── app.module.ts
+├── swagger.ts                   # document builder — separate from main.ts, see below
+├── config/                      # env schema, validation, ConfigModule
 ├── contracts/                   # ← zod schemas: the API contract authority (§3.1)
 ├── shared/
 │   └── nutrition/               # grams × per_100g, confidence bands, aggregation
 ├── common/                      # filters, guards, interceptors, decorators, pipes
-├── infrastructure/              # adapters — the outside world
-│   ├── database/                # TypeORM DataSource, migrations, base repository
+├── database/                    # everything persistence, in one place
+│   ├── data-source.ts           # standalone; the CLI loads this, not the app
+│   ├── database.module.ts
+│   ├── entities/                # ALL entities, each extending base.entity.ts
+│   └── migrations/
+├── integrations/                # adapters — the outside world
+│   ├── identity/                # google-identity.adapter.ts
+│   ├── mail/                    # nodemailer.adapter.ts
 │   ├── vision/                  # openai.adapter.ts
 │   ├── nutrition/               # usda.adapter.ts, openfoodfacts.adapter.ts
 │   ├── storage/                 # cloudinary.adapter.ts
-│   ├── queue/                   # BullMQ
-│   └── realtime/                # WS gateway
-└── modules/
+│   └── queue/                   # BullMQ
+├── scripts/                     # emit-openapi.ts
+└── <feature>/                   # NestJS resource style, one folder per feature
     ├── auth/
+    │   ├── auth.module.ts
+    │   ├── auth.controller.ts
+    │   ├── auth.service.ts
+    │   ├── dto/
+    │   └── ports/               # interfaces the feature needs from outside
     ├── users/
+    ├── health/
     ├── meals/
-    │   ├── domain/              # entities, ports (interfaces), pipeline steps
-    │   ├── application/         # services, command handlers
-    │   ├── infrastructure/      # TypeORM entity + repository impl
-    │   └── presentation/        # controller, DTOs
     ├── food-catalog/
     ├── analysis/                # the vision pipeline + worker
     ├── stats/
     └── body-metrics/            # M2
 ```
 
+**No `infrastructure/`, and no `domain/`/`application/`/`presentation/` subfolders.** A feature is a flat NestJS resource: controller, service, module, `dto/`, plus `ports/` where it depends on an external system. This was changed during `001-foundation` and the constitution amended to match (3.1.0).
+
+**Ports are for things that get swapped, not for the database.** Services inject TypeORM repositories directly with `@InjectRepository`; a repository interface over a single database is indirection with no payoff. Ports are reserved for the vision provider, nutrition providers, storage, mail, and external identity — the systems §7's A/B requirement and `008-eval-harness` actually need to substitute.
+
+**`swagger.ts` is separate from `main.ts` on purpose.** `main.ts` calls `void bootstrap()` at module scope, so anything importing from it starts the server — which made `openapi:emit` fail trying to bind a port while writing a file.
+
 ### PostgreSQL + TypeORM
 
-- **DataSource** in `infrastructure/database/data-source.ts`, exported standalone so the TypeORM CLI can use it for migrations without booting Nest.
+- **DataSource** in `database/data-source.ts`, exported standalone so the TypeORM CLI can use it for migrations without booting Nest.
 - **`synchronize: false` in every environment, including dev.** Non-negotiable — schema changes are migrations, generated with `typeorm migration:generate` and reviewed. `synchronize: true` will eventually drop a column of real user data.
-- **Entities are colocated with their module**, at `modules/<x>/infrastructure/<x>.entity.ts`, and picked up by a glob in the DataSource. The module owns its table.
-- **`@Entity` classes are persistence models, not domain models.** Application services depend on a repository port declared in `modules/<x>/domain/ports/`; the TypeORM-backed implementation lives in `modules/<x>/infrastructure/`. This keeps `typeorm` imports out of application services and lets them be tested against in-memory fakes.
+- **All entities live in `database/entities/`**, each extending `base.entity.ts`, which supplies `id`, `created_at`, and `updated_at`. One place to read the whole schema. Each module still declares the tables it owns via `TypeOrmModule.forFeature`, so centralising the files does not make every table everyone's business.
+- **`@Entity` classes are persistence models.** Services inject their repositories directly; there is no repository port. See the ports note above for why the database is exempt.
+- **Read every generated migration before committing it.** The two things TypeORM cannot express — a functional index and enabling an extension — are added by hand and marked `HAND-ADDED`, so a later regeneration does not silently drop them. `001-foundation` lost a case-insensitive email index twice this way.
+- **`migration:generate` must report "no changes" on an up-to-date schema.** A migration that churns — re-setting an identical default on every id — is a defect, not noise to tolerate: it trains reviewers to stop reading generated SQL, which is the one habit this whole approach depends on.
 - **Money-free, but precision matters anyway:** all nutrition quantities as `numeric`, never `float`. Read them back through a transformer to `number` at a defined precision so totals are reproducible.
 - **Migrations run as a deploy step**, not on app boot. Two instances booting concurrently must not race the migration table.
 
@@ -380,10 +398,10 @@ backend/src/
 
 **1. Ports & Adapters (Hexagonal) — the important one.**
 
-Define interfaces in the domain, implement them in infrastructure:
+Declare the interface in the feature that needs it, implement it under `integrations/`:
 
 ```ts
-// modules/analysis/domain/ports/vision.port.ts
+// analysis/ports/vision.port.ts
 export abstract class VisionPort {
   abstract detect(imageUrl: string, opts: DetectOptions): Promise<VisionResult>;
 }
