@@ -151,6 +151,32 @@ feature, not before) · reanimated · jest (two projects: node env for
 (`synchronize: false`, always) · zod + nestjs-zod · Redis/BullMQ · Cloudinary ·
 OpenAI vision · ports/adapters for every external system
 
+## iOS native traps (bare RN 0.86)
+
+**Never `rm -rf app/ios/build`.** RN 0.86 writes codegen output into
+`ios/build/generated/ios/ReactCodegen/`, and the Pods project references those
+files as build inputs. Deleting the directory produces a wall of
+`Build input file cannot be found: .../ReactCodegen/rnworklets-generated.mm`
+and `xcodebuild exited with error code '65'`, which reads like a broken
+dependency and is really a deleted generated file.
+
+- To clear a **build** cache: delete `~/Library/Developer/Xcode/DerivedData/CalorieAI-*`.
+- To restore **codegen**: `cd app/ios && pod install` regenerates it.
+
+**Two packages must be direct dependencies, not transitive.** CocoaPods only
+autolinks direct dependencies, so a peer that npm installed transitively resolves
+fine in JS and then fails at `pod install`:
+
+- `react-native-mmkv@4` is built on Nitro and needs `react-native-nitro-modules`
+  — without it: `Unable to find a specification for NitroModules`.
+- `react-native-reanimated@4` split worklets out and needs
+  `react-native-worklets` (its `/plugin` is now just a re-export of
+  `react-native-worklets/plugin`).
+
+**After adding any native module**: `pod install`, then a native rebuild.
+`npm start` alone leaves you on the old binary, which surfaces as
+`Invariant Violation: TurboModuleRegistry.getEnforcing('X') could not be found`.
+
 ## Skills to consult when implementing
 
 Four skills are installed in `.agents/skills/` and symlinked into `.claude/skills/`
