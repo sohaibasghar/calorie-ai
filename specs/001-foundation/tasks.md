@@ -62,20 +62,20 @@ description: "Task list for 001-foundation"
 
 ### App foundation — design tokens first
 
-- [ ] T024 [P] [app] Create the raw palette in `app/src/theme/palette.ts`. Scales only, no semantic names. **No component may import this file** (Principle XVI)
-- [ ] T025 [app] Create semantic roles in `app/src/theme/semantic.ts` — `surface`, `text.primary`, `text.muted`, `border`, `danger`, and so on — with a complete `light` and `dark` map. This is the **only** file where the light-to-dark mapping exists (depends on T024)
-- [ ] T026 [P] [app] Create appearance-independent scales in `app/src/theme/scale.ts`: spacing, radii, typography. Not duplicated across appearances
-- [ ] T027 [app] Wire the semantic roles into `app/tailwind.config.js` so `bg-surface` and `text-primary` resolve, and derive the React Navigation theme object in `app/src/theme/navigation-theme.ts` from the same roles (research §13 — chrome and content must not disagree)
+- [x] T024 [P] [app] Create the raw palette in `app/src/theme/palette.ts`. Scales only, no semantic names. **No component may import this file** (Principle XVI)
+- [x] T025 [app] Create semantic roles in `app/src/theme/semantic.ts` — `surface`, `text.primary`, `text.muted`, `border`, `danger`, and so on — with a complete `light` and `dark` map. This is the **only** file where the light-to-dark mapping exists (depends on T024)
+- [x] T026 [P] [app] Create appearance-independent scales in `app/src/theme/scale.ts`: spacing, radii, typography. Not duplicated across appearances
+- [x] T027 [app] Wire the semantic roles into `app/tailwind.config.js` so `bg-surface` and `text-primary` resolve, and derive the React Navigation theme object in `app/src/theme/navigation-theme.ts` from the same roles (research §13 — chrome and content must not disagree)
 
 ### App foundation — storage, data, client
 
-- [ ] T028 [P] [app] Create `app/src/lib/storage/mmkv.ts` (typed synchronous wrapper) and `app/src/lib/storage/keychain.ts` (session material only, never preferences)
-- [ ] T029 [app] Create the query client and MMKV persister in `app/src/lib/query/client.ts` and `persister.ts`. **Queries only** — do not persist the mutation cache and do not use mutation resumption (Principle XIV)
-- [ ] T030 [app] Wire lifecycle managers in `app/src/lib/query/setup.ts`: `onlineManager` from NetInfo, `focusManager` from `AppState`. Without this, refetch-on-focus and offline pausing silently do nothing
-- [ ] T031 [app] Create the Axios instance and error normalisation in `app/src/lib/api/client.ts` and `app/src/lib/api/errors.ts`, mapping the backend error codes from contracts/README.md to discriminable app-side errors (FR-027)
-- [ ] T032 [app] Create the auth store in `app/src/store/auth.store.ts` with exactly three states — `restoring | authenticated | anonymous` — hydrated from keychain at launch and never itself persisted (FR-015)
-- [ ] T033 [P] [app] Build the base component set on semantic tokens in `app/src/components/ui/`: `Button.tsx`, `Input.tsx`, `Card.tsx`, `Skeleton.tsx`. No colour literals, no appearance conditionals (depends on T025, T027)
-- [ ] T034 [app] Create the root navigator in `app/src/navigation/RootNavigator.tsx` with the three-state switch and typed param lists in `app/src/navigation/types.ts`, rendering a splash while `restoring` so no signed-out screen shows during restoration (FR-015)
+- [x] T028 [P] [app] Create `app/src/lib/storage/mmkv.ts` (typed synchronous wrapper) and `app/src/lib/storage/keychain.ts` (session material only, never preferences)
+- [x] T029 [app] Create the query client and MMKV persister in `app/src/lib/query/client.ts` and `persister.ts`. **Queries only** — do not persist the mutation cache and do not use mutation resumption (Principle XIV)
+- [x] T030 [app] Wire lifecycle managers in `app/src/lib/query/setup.ts`: `onlineManager` from NetInfo, `focusManager` from `AppState`. Without this, refetch-on-focus and offline pausing silently do nothing
+- [x] T031 [app] Create the Axios instance and error normalisation in `app/src/lib/api/client.ts` and `app/src/lib/api/errors.ts`, mapping the backend error codes from contracts/README.md to discriminable app-side errors (FR-027)
+- [x] T032 [app] Create the auth store in `app/src/store/auth.store.ts` with exactly three states — `restoring | authenticated | anonymous` — hydrated from keychain at launch and never itself persisted (FR-015)
+- [x] T033 [P] [app] Build the base component set on semantic tokens in `app/src/components/ui/`: `Button.tsx`, `Input.tsx`, `Card.tsx`, `Skeleton.tsx`. No colour literals, no appearance conditionals (depends on T025, T027)
+- [x] T034 [app] Create the root navigator in `app/src/navigation/RootNavigator.tsx` with the three-state switch and typed param lists in `app/src/navigation/types.ts`, rendering a splash while `restoring` so no signed-out screen shows during restoration (FR-015)
 
 **Checkpoint**: backend boots with a migrated database and a health-checkable error shape; app launches into a themed splash with a working query client. User stories can now begin.
 

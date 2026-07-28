@@ -262,7 +262,9 @@ export default [
               allow: {
                 to: {
                   element: {
-                    types: { anyOf: ['api-client', 'lib', 'domain'] },
+                    // config for the base URL; the api client is the one place
+                    // that needs to know where the server is.
+                    types: { anyOf: ['api-client', 'lib', 'domain', 'config'] },
                   },
                 },
               },
@@ -272,7 +274,11 @@ export default [
               allow: {
                 to: {
                   element: {
-                    types: { anyOf: ['lib', 'domain', 'store', 'config'] },
+                    // api-client is itself under src/lib, so lib/query
+                    // depending on lib/api is intra-layer, not a leak.
+                    types: {
+                      anyOf: ['lib', 'api-client', 'domain', 'store', 'config'],
+                    },
                   },
                 },
               },
@@ -281,7 +287,12 @@ export default [
               from: { element: { type: 'store' } },
               allow: {
                 to: {
-                  element: { types: { anyOf: ['domain', 'lib', 'config'] } },
+                  // The store hands the api client its session accessors, so it
+                  // depends on the client rather than the reverse — which is what
+                  // keeps the client free of a store import and testable alone.
+                  element: {
+                    types: { anyOf: ['domain', 'lib', 'api-client', 'config'] },
+                  },
                 },
               },
             },
