@@ -290,7 +290,7 @@ React Navigation, three-state auth switch at the root, Tabs nested inside Drawer
 ```
 src/navigation/
 ├── RootNavigator.tsx        # auth status switch: loading | authenticated | anonymous
-├── AuthStack.tsx            # SignIn, SignUp, VerifyEmail, ForgotPassword
+├── AuthStack.tsx            # SignIn, SignUp, ForgotPassword
 ├── AppDrawer.tsx            # sidebar: Settings, Goals, Food Database, Export, Help, Sign Out
 ├── TabNavigator.tsx         # bottom tabs: Today | Stats | Capture | Profile
 ├── MealModal.tsx            # meal/:id — presented modally, outside tabs
@@ -490,9 +490,10 @@ One caveat: `npm run test:e2e` boots `AppModule` and therefore needs a valid env
 **Backend**
 - NestJS module layout from §6
 - Postgres + TypeORM DataSource, `synchronize: false`, first migration; `users`, `auth_identities`, `refresh_tokens`
-- Email/password (argon2id) + Google ID token verification with **account linking on verified email**
+- Email/password (argon2id) + Google ID token verification. **No account linking** — see the clarification note below
 - Access JWT (15min) + rotating refresh tokens, hashed at rest
-- Email verification flow
+- **No email verification flow** — see the clarification note below
+- Rate limiting on registration, sign-in, and password reset
 - Global exception filter with stable error shape; request logging; health endpoint
 - Cloudinary signed-upload endpoint
 - Swagger from zod schemas + `openapi:emit` script
@@ -506,9 +507,17 @@ One caveat: `npm run test:e2e` boots `AppModule` and therefore needs a valid env
 - Zustand auth store + keychain token persistence, session restore on cold start
 - NativeWind + design tokens + react-native-reusables base set (Button, Input, Card, Sheet, Toast, Skeleton)
 - Error boundary, toast host, offline banner
-- Auth screens: sign-in, sign-up, verify email, forgot password
+- Auth screens: sign-in, sign-up, forgot password
 - Placeholder screens for all four tabs and drawer items
 - One reference vertical slice — the profile screen — implemented through all four layers as the pattern other features copy
+
+**Clarification note — `001-foundation`, 2026-07-28.** `/clarify` on the foundation spec changed three things in this scope list, and `specs/001-foundation/spec.md` is authoritative where it and this PRD differ:
+
+- **Email verification is removed entirely.** No verification message, link, or verified state; a new account has immediate, complete access. Accepted consequences: an address can be registered by somebody who does not own it, and a mistyped address makes that account permanently unrecoverable.
+- **Identities are never linked.** One person holds exactly one identity, permanently. Signing in by the other route is refused with a message naming the correct one, rather than creating a second empty account.
+- **Sign-up discloses that an address is already registered**; non-disclosure stays strict on the password-reset path, where it is actually achievable. Rate limiting is a requirement, not a footnote.
+
+Also decided there, and reflected nowhere else in this PRD: **no accessibility baseline** and **no account deletion** in M0. Both are recorded in the spec as deliberate exclusions with their costs, and both are flagged as launch-blocking rather than deferred.
 
 **Definition of done:** a new user signs up with email or Google on a physical device against staging, lands on the tab shell, kills and reopens the app, is still signed in, has their token refresh transparently, sees an offline banner in airplane mode, and CI is green on both projects.
 
