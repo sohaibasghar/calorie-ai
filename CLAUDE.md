@@ -1,0 +1,187 @@
+<!-- SPECKIT START -->
+For additional context about technologies to be used, project structure,
+shell commands, and other important information, read the current plan
+<!-- SPECKIT END -->
+
+# CalorieAI
+
+AI photo calorie tracker. Full requirements: `docs/calorie-tracker-prd-v2.md`.
+Binding rules: `.specify/memory/constitution.md` — read it before planning or
+implementing. The constitution wins over convenience.
+
+## Two independent projects
+
+```
+app/       React Native 0.86, bare CLI (NO Expo). Own package.json/node_modules.
+backend/   NestJS 11 + PostgreSQL/TypeORM.        Own package.json/node_modules.
+docs/      PRD
+.specify/  constitution, templates, specs
+.husky/    git hooks — dispatcher only, see below
+package.json  root: husky ONLY. Not a workspace. Add nothing else here.
+```
+
+No monorepo, no workspace, no `packages/`, no shared code. `app/` never imports
+from `backend/` and vice versa. No root `package.json`.
+
+**One git repo at the root** covering `app/`, `backend/`, `docs/`, `.specify/`.
+Not submodules, not two repos — independence is a build/import boundary, not a
+version-control one. Ignores are layered: each project's `.gitignore` owns its
+own artifacts; the root one carries cross-project noise and `.env` rules.
+
+## Commands
+
+Always run from inside the project directory — there is no root task runner.
+
+```bash
+# once, at the repo root — installs husky and sets core.hooksPath
+npm install
+
+# env — required before either project runs
+cd app     && cp .env.example .env
+cd backend && cp .env.example .env
+
+# app
+cd app && npm install && (cd ios && pod install)
+npm run ios | npm run android | npm start
+npm run verify           # typecheck + lint + format:check + check:env + test
+npm run lint | npm run lint:fix | npm run format | npm test
+npm run check:env        # .env.example vs src/config drift
+npm run api:types        # openapi.json → src/lib/api/generated.ts (never hand-edit)
+ENVFILE=.env.staging npm run android    # per-environment build
+
+# backend
+cd backend && npm install
+npm run start:dev
+npm run verify           # typecheck + lint + format:check + test
+npm run lint | npm run lint:fix | npm run format | npm test | npm run test:e2e
+npm run openapi:emit     # → backend/openapi.json
+npm run typeorm -- migration:generate|migration:run
+```
+
+`lint` and `format:check` never write. `lint:fix` and `format` do. CI and
+`verify` use the non-writing pair.
+
+## Lint, format, hooks
+
+Each project owns its own toolchain — eslint 9 flat config, prettier 3, and
+lint-staged in `app/` and in `backend/`, with identical `.prettierrc`. Prettier
+is the only formatter; eslint reports rule violations, never whitespace
+(`eslint-config-prettier` last in both configs, `eslint-plugin-prettier`
+deliberately not used).
+
+`.husky/pre-commit` is a dispatcher and nothing else: it checks which project
+has staged files and runs that project's `lint-staged` with that project's cwd.
+It never lints anything itself. Husky has to live at the git root; the linting
+does not.
+
+The eslint configs are where the constitution is mechanically enforced, so a
+violation is a red build rather than a review comment:
+
+| Rule | Enforces |
+|---|---|
+| `boundaries/dependencies` | Principle I four layers (`app`), Principle VIII inward deps (`backend`) |
+| `boundaries/no-unknown-files` | every new `src/` directory must declare its layer |
+| `no-restricted-imports` | no cross-project imports, no Expo, no SDK in application/domain, no axios or query hooks in screens |
+| `no-restricted-syntax` | `synchronize: true` is rejected (Principle IX) |
+
+Two things about `boundaries` that are easy to break silently:
+
+- Element `pattern`s match the element's **folder** path, so they end in `/**`.
+  A trailing `/**/*` needs one more segment than the folder has, matches
+  nothing, and the file falls through to a broader element.
+- `settings['import/resolver'].node.extensions` must list `.ts`/`.tsx`, or
+  every internal import is reported as an unknown dependency.
+
+## Environment
+
+Both projects: `.env` is gitignored, `.env.example` is committed and is the
+source of truth for *which keys exist*. Neither project starts without one.
+
+**backend** — `src/config/env.schema.ts` is a zod schema; `validateEnv` runs
+inside `ConfigModule.forRoot({ validate })`, so a missing or malformed value
+crashes at boot with every problem listed at once. Read values through
+`ConfigService<Env, true>` with `config.get('KEY', { infer: true })`, never
+`process.env` directly — `ConfigService` exposes only the parsed, coerced,
+defaulted whitelist. `.env` is ignored entirely when `NODE_ENV=production`;
+those values come from the deployment environment.
+
+**app** — `react-native-dotenv` (babel, no native changes) exposes a virtual
+`@env` module, typed by `src/config/dotenv.d.ts`. `src/config/env.ts` is the
+only file that imports `@env`; everything else imports `env` from it.
+`readEnv` in `src/config/env.validation.ts` is pure and unit-tested.
+Select a file per build with `ENVFILE=.env.staging`.
+
+Rules:
+
+- Values are **inlined at bundle time**. After editing `.env`, restart Metro
+  with `--reset-cache` or the old values keep being served.
+- Adding a key to the app means editing three files together — `.env.example`,
+  `dotenv.d.ts`, and `ENV_KEYS` in `env.validation.ts`. `npm run check:env`
+  fails the build if they disagree, and also rejects any key or value that
+  looks like a secret.
+- The declaration file is named `dotenv.d.ts`, **not** `env.d.ts`: a `foo.d.ts`
+  next to a `foo.ts` is treated by TypeScript as that file's redundant
+  declaration and dropped from the program, so `@env` would not resolve.
+- No `@types/node` in `app/` — node's globals would override RN's, most visibly
+  turning `setTimeout` into `NodeJS.Timeout`. That is why the env drift check is
+  a `scripts/*.mjs` node script rather than a jest test.
+- Constitution XIII: app env holds only values safe to read out of a decompiled
+  bundle. There is deliberately no `DATABASE_SYNCHRONIZE` key anywhere
+  (Principle IX).
+- CI and `npm run test:e2e` need a `.env` present — the e2e suite boots
+  `AppModule`, which validates env.
+
+`app/eslint.config.mjs` strips `eslint-plugin-ft-flow` out of
+`@react-native/eslint-config`. That config claims eslint 9 support but the
+bundled Flow plugin still calls the removed `context.getAllComments()`, which
+crashes the run on any `.js` file. Revisit when upstream bumps it.
+
+## Stack
+
+**app/** — React Navigation v7 (native-stack + bottom-tabs + drawer) · TanStack
+Query v5, MMKV-persisted queries · Zustand (client state only) · Axios ·
+NativeWind v4 + react-native-reusables · FlashList · react-native-fast-image ·
+react-native-keychain · react-native-vision-camera (arrives with the photo
+feature, not before) · reanimated · jest (two projects: node env for
+`src/domain`, RN preset for components)
+
+**backend/** — NestJS 11 modular monolith · PostgreSQL + TypeORM
+(`synchronize: false`, always) · zod + nestjs-zod · Redis/BullMQ · Cloudinary ·
+OpenAI vision · ports/adapters for every external system
+
+## Rules that get violated most
+
+- **Screens import exactly one feature hook** plus UI components and types.
+  Four layers: screen → feature hook → query hook → service. Services in
+  `app/src/features/*/services/` and `app/src/domain/` import no React.
+- **The model never produces a nutrition number.** Vision returns structured
+  descriptive JSON; calories come from `grams × per_100g` in backend code.
+- **API types are generated**, not written. Backend zod → `openapi.json` →
+  `app/src/lib/api/generated.ts`. Contract change = backend PR first, app PR
+  second.
+- **Only two duplications exist** between the projects: portion arithmetic and
+  M2 safety-rail validators. Everything else computed is computed server-side
+  and sent down. A third duplication needs a constitution amendment.
+- **Safety rails** (calorie floors, 25% deficit cap, BMI 18.5 refusal, 18+
+  gate) are enforced in both projects, bound by a fixture duplicated
+  byte-for-byte in `backend/test/fixtures/` and
+  `app/src/domain/planning/__fixtures__/`.
+- **No `expo-*` package in `app/package.json`.** Bare RN with committed
+  `android/`/`ios/`; native setup via CocoaPods and Gradle.
+- **Out of scope, do not build:** barcode scanning, offline write sync. Reads
+  are cache-first; writes need network and must fail with a visible retryable
+  error.
+- **Aggregate by the stored local date** on the meal record, never by bucketing
+  UTC at query time.
+
+## Spec-kit
+
+`spec.md` = behaviour, no library names. `plan.md` = stack, stated per project.
+`tasks.md` = every task tagged `[app]` or `[backend]`, backend ordered first.
+`/clarify` before `/plan`; `/analyze` before `/implement` on anything touching
+contracts or generated types.
+
+Feature order: `001-foundation` · `002-food-catalog` · `003-daily-log` ·
+`004-photo-upload` · `005-analysis-pipeline` · `006-meal-confirmation` ·
+`007-stats-dashboard` · `008-eval-harness` · `009-body-metrics` ·
+`010-weight-planning`.

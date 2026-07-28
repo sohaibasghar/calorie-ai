@@ -1,0 +1,11 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+
+# Lockfiles and generated artifacts
+package-lock.json
+
+# Emitted contract — produced by `npm run openapi:emit` (PRD §3.1).
+openapi.json

@@ -1,0 +1,17 @@
+# Dependencies and native build output
+node_modules/
+vendor/
+ios/Pods/
+ios/build/
+android/build/
+android/app/build/
+android/.gradle/
+
+# Lockfiles and generated artifacts
+package-lock.json
+coverage/
+*.jsbundle
+
+# Codegen output — owned by `npm run api:types` (PRD §3.1), not by a human.
+src/lib/api/generated.ts
+openapi.json

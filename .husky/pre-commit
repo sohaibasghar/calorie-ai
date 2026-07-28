@@ -1,0 +1,30 @@
+#!/usr/bin/env sh
+# Dispatcher. app/ and backend/ are independent projects with their own
+# toolchains (constitution Principle 0), so this hook only decides WHICH
+# project's lint-staged to run. It never lints anything itself.
+#
+# Husky has to live at the git root; the linting does not.
+set -e
+
+staged() {
+  git diff --cached --name-only --diff-filter=ACMR | grep -q "^$1/"
+}
+
+run() {
+  if [ ! -d "$1/node_modules" ]; then
+    echo "pre-commit: $1/node_modules is missing."
+    echo "            run: cd $1 && npm install"
+    exit 1
+  fi
+  echo "pre-commit: linting $1/"
+  # lint-staged narrows the staged file list to files under its own cwd.
+  (cd "$1" && npx --no-install lint-staged)
+}
+
+if staged app; then
+  run app
+fi
+
+if staged backend; then
+  run backend
+fi
