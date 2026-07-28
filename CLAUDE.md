@@ -149,6 +149,38 @@ feature, not before) · reanimated · jest (two projects: node env for
 (`synchronize: false`, always) · zod + nestjs-zod · Redis/BullMQ · Cloudinary ·
 OpenAI vision · ports/adapters for every external system
 
+## Skills to consult when implementing
+
+Four skills are installed in `.agents/skills/` and symlinked into `.claude/skills/`
+so they load as project skills. **Read the relevant one before writing code in
+that area** — not after.
+
+| Area | Skill | Read for |
+|---|---|---|
+| `backend/` | `nestjs-best-practices` | 40 rules: module architecture, DI, error handling, security, TypeORM migrations, N+1, transactions, health checks |
+| `app/` | `react-native-design` | React Navigation patterns, Reanimated 3 worklets, styling, 60fps animation |
+| `app/` | `vercel-react-native-skills` | List performance, GPU-only animation, native navigators, Pressable, safe areas, React Compiler — **with the overrides below** |
+| `app/` UI | `frontend-design` | Visual direction, typography, avoiding templated defaults |
+
+### Overrides — where a skill contradicts this project
+
+`vercel-react-native-skills` targets **Expo**. Its stack-neutral rules are good;
+these specific ones do not apply here:
+
+- `ui-expo-image` says use `expo-image` for all images. **Ignore** — constitution
+  XVIII forbids Expo. Use `react-native-fast-image` (PRD §4).
+- Any `expo-router`, `expo-*`, or config-plugin prescription. **Ignore** — we use
+  React Navigation v7 on bare RN with committed `android/`/`ios/`.
+- `monorepo-*` rules. **Not applicable** — constitution 0, no workspace.
+- `ui-styling` (StyleSheet or NativeWind) is consistent with our NativeWind choice.
+
+`nestjs-best-practices` says never use `synchronize: true` **in production**.
+This project is stricter: constitution IX forbids it in **every** environment,
+including local development. The stricter rule wins.
+
+Where any skill conflicts with `.specify/memory/constitution.md`, the
+constitution wins. Skills are advice; the constitution is binding.
+
 ## Rules that get violated most
 
 - **Screens import exactly one feature hook** plus UI components and types.

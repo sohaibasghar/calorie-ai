@@ -374,6 +374,18 @@ identical `.prettierrc`.
 
 ## Development Workflow
 
+- **Implementation MUST consult the installed stack skills before writing code
+  in that area**, not after. `backend/` work reads `nestjs-best-practices`;
+  `app/` work reads `react-native-design` and `vercel-react-native-skills`; UI
+  design work reads `frontend-design`. They are symlinked from `.agents/skills/`
+  into `.claude/skills/` so they load as project skills.
+- **Skills are advice; this constitution is binding.** Where a skill conflicts
+  with a principle here, the principle wins, and the conflict MUST be recorded
+  in CLAUDE.md rather than silently resolved. Two conflicts are known and
+  already recorded: `vercel-react-native-skills` targets Expo and prescribes
+  `expo-image` and monorepo layouts, both forbidden by Principles XVIII and 0;
+  and `nestjs-best-practices` forbids `synchronize: true` only in production,
+  where Principle IX forbids it in every environment.
 - `/clarify` MUST be run before `/plan` on every feature. Underspecified
   behaviour — empty detection results, timezone edges, correction semantics —
   gets caught here or becomes a bug.
@@ -408,6 +420,11 @@ specs for XIII, eval gate for XI.
 
 ### Amendment log
 
+**2.3.0 — 2026-07-28.** Added to Development Workflow: implementation must
+consult the installed stack skills for the area being worked on, and skills are
+subordinate to this constitution with known conflicts recorded in CLAUDE.md
+rather than resolved silently. No principle changed.
+
 **2.2.0 — 2026-07-28.** Extended Principle XIII with the environment
 configuration contract: single declaration point per project, validated before
 use with all problems reported at once, `.env` never committed, `.env.example`
@@ -436,4 +453,4 @@ narrowed to OpenAI; III and XI gained structured-output validation and pinned
 model-id requirements. Mobile paths updated from Expo Router to React
 Navigation.
 
-**Version:** 2.2.0 | **Ratified:** 2026-07-28 | **Last Amended:** 2026-07-28
+**Version:** 2.3.0 | **Ratified:** 2026-07-28 | **Last Amended:** 2026-07-28

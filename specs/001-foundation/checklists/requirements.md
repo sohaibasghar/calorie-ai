@@ -34,8 +34,20 @@
 **Deliberate judgement calls, recorded rather than hidden:**
 
 - **"Google account" is named.** This is a product decision about which sign-in route a person is offered, not an implementation choice, so it belongs in the spec. The mechanism by which the identity is verified is left to planning.
-- **Session lifetimes (15 minutes / 30 days) are named in Assumptions.** These are user-visible behavioural parameters, not implementation details, and stating them makes FR-010 and FR-011 testable. The mechanism of renewal is not specified.
-- **Scope boundary FR-027 is a requirement, not commentary.** M0 is where solo projects stall by polishing infrastructure. The exclusion of all food and nutrition capability is stated as an enforceable requirement so that scope creep is a specification violation.
+- **Session lifetimes (15 minutes / 30 days) are named in Assumptions.** These are user-visible behavioural parameters, not implementation details, and stating them makes FR-012 and FR-013 testable. The mechanism of renewal is not specified.
+- **Scope boundary FR-032 is a requirement, not commentary.** M0 is where solo projects stall by polishing infrastructure. The exclusion of all food and nutrition capability is stated as an enforceable requirement so that scope creep is a specification violation.
+
+## Clarification session 2026-07-28
+
+Five questions asked and answered. The spec grew from 27 requirements to 32 and from 9 success criteria to 12. Summary of what changed and what it costs:
+
+- **Email verification removed entirely** (FR-005, FR-006). No verification message, link, or verified state. Accepted: unowned addresses can be registered, and a mistyped address makes an account permanently unrecoverable since reset is the only recovery route.
+- **Identities are never linked** (FR-007, FR-008). One person, one identity, permanently; the wrong route is refused with a message naming the right one. Accepted: registering an address you do not own permanently blocks its true owner from Google sign-in.
+- **Sign-up discloses that an address is registered** (FR-009); non-disclosure kept strict on password reset (FR-010). This resolved a genuine contradiction — with immediate access and no verification step, a successful and a blocked sign-up are inherently distinguishable, so the original universal non-disclosure requirement was unenforceable rather than merely inconvenient. **Rate limiting added as requirements FR-030 and FR-031**, having previously existed only as an edge-case aside.
+- **No accessibility baseline** (recorded as an exclusion in Assumptions). Recorded rather than omitted because the shared component set built here is inherited by every screen in 002–010, so a baseline added later means revisiting all of them; and because store expectations and accessibility legislation in some jurisdictions may make this launch-blocking.
+- **Account deletion stays out of M0** (recorded as an affirmed exclusion). Accepted: data-protection expectations unmet, squatted addresses stay blocked indefinitely with no release mechanism, and the erasure path will need writing across 002, 003, 004, and 009 rather than across the three record types that exist today.
+
+**⚠ PRD divergence created by this session.** PRD §7 still lists "Email verification flow" in backend M0 scope and "verify email" among the M0 auth screens. The spec no longer does. The PRD needs updating to match, or the two will be read as contradictory during planning.
 
 **Gaps that block a public launch and are deliberately not in scope here:**
 
