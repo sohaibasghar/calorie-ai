@@ -1,11 +1,11 @@
 // @ts-check
 // Flat config. Enforces the constitution's server-side principles:
-// 0 (no cross-project imports), VIII (dependencies point inward — no SDK in
-// application or domain code), IX (never synchronize the schema).
+// 0 (no cross-project imports), VIII (dependencies point inward — no SDK reached
+// for directly where a port exists), IX (never synchronize the schema).
 //
-// The modules/** rules below match no files until the module skeleton lands.
-// They are written now so the first file in each layer is born inside the
-// boundary rather than retrofitted into it.
+// Layout is NestJS resource style: each feature is a folder under src/ owning its
+// controller, service, module, dto/ and entities/. Shared concerns live in
+// config/, common/, contracts/, database/ and integrations/.
 import eslint from '@eslint/js';
 import prettierConfig from 'eslint-config-prettier';
 import boundaries from 'eslint-plugin-boundaries';
@@ -20,25 +20,24 @@ const CROSS_PROJECT = {
 };
 
 /**
- * Constitution Principle VIII — application services depend on ports, never on
- * a concrete SDK. Adapters under infrastructure/ are the only place these
- * appear.
+ * Constitution Principle VIII — code that declares a dependency on an external
+ * system depends on the port, never on the SDK. Adapters under integrations/ are
+ * the only place these appear.
  */
 const NO_SDK_INWARD = {
   group: [
     'openai',
     'openai/**',
-    'typeorm',
-    'typeorm/**',
-    '@nestjs/typeorm',
     'cloudinary',
     'cloudinary/**',
+    'nodemailer',
+    'google-auth-library',
     'ioredis',
     'bullmq',
     'axios',
   ],
   message:
-    'Constitution Principle VIII: this layer depends on a port declared in domain/ports, never on a concrete SDK. Put the SDK call in an adapter under infrastructure/.',
+    'Constitution Principle VIII: depend on the port declared in <feature>/ports, never on a concrete SDK. Put the SDK call in an adapter under src/integrations/.',
 };
 
 export default tseslint.config(
@@ -104,13 +103,12 @@ export default tseslint.config(
     },
   },
 
-  // -------------------------------------------- Principle VIII: point inward
+  // ------------------------------------------- Principle VIII: point inward
+  // Ports declare what a feature needs from the outside world. They are
+  // interfaces, so they may not import an SDK, and they may not import the
+  // framework either — a port that depends on Nest is not swappable.
   {
-    files: [
-      'src/modules/*/application/**/*.ts',
-      'src/modules/*/domain/**/*.ts',
-      'src/shared/**/*.ts',
-    ],
+    files: ['src/*/ports/**/*.ts', 'src/shared/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -119,9 +117,8 @@ export default tseslint.config(
     },
   },
 
-  // Pure domain: no framework either. Ports are interfaces, not Nest providers.
   {
-    files: ['src/modules/*/domain/**/*.ts', 'src/shared/nutrition/**/*.ts'],
+    files: ['src/*/ports/**/*.ts', 'src/shared/nutrition/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -130,9 +127,9 @@ export default tseslint.config(
             CROSS_PROJECT,
             NO_SDK_INWARD,
             {
-              group: ['@nestjs/**', 'express', 'express/**'],
+              group: ['express', 'express/**'],
               message:
-                'Constitution Principle VIII: the domain layer is framework-free. Wire it up in application/ or infrastructure/.',
+                'Constitution Principle VIII: a port is a plain interface. Wire it up in a service or an integrations/ adapter.',
             },
           ],
         },
@@ -143,7 +140,7 @@ export default tseslint.config(
   // Element patterns match the element's FOLDER path, so they end in '/**' —
   // a trailing '/**/*' demands one more segment than the folder has and
   // silently matches nothing. `partialMatch: false` requires the whole folder
-  // path to match, so 'src/modules/*' cannot swallow 'src/modules/*/domain'.
+  // path to match, so 'src/*' cannot swallow 'src/*/ports'.
   // Narrow patterns must precede broad ones; first match wins.
   {
     files: ['src/**/*.ts'],
@@ -154,43 +151,29 @@ export default tseslint.config(
       'import/resolver': { node: { extensions: ['.ts', '.js', '.json'] } },
       'boundaries/include': ['src/**/*'],
       'boundaries/elements': [
-        {
-          type: 'contracts',
-          partialMatch: false,
-          pattern: 'src/contracts/**',
-        },
+        { type: 'contracts', partialMatch: false, pattern: 'src/contracts/**' },
         { type: 'shared', partialMatch: false, pattern: 'src/shared/**' },
         { type: 'common', partialMatch: false, pattern: 'src/common/**' },
+        { type: 'config', partialMatch: false, pattern: 'src/config/**' },
+
         {
-          type: 'infrastructure',
+          type: 'integrations',
           partialMatch: false,
-          pattern: 'src/infrastructure/**',
+          pattern: 'src/integrations/**',
         },
+        { type: 'ports', partialMatch: false, pattern: 'src/*/ports/**' },
+        // Narrower than 'database', so it must come first — otherwise every
+        // entity is classified as database and the entity policy matches nothing.
         {
-          type: 'module-domain',
+          type: 'entities',
           partialMatch: false,
-          pattern: 'src/modules/*/domain/**',
+          pattern: 'src/database/entities/**',
         },
-        {
-          type: 'module-application',
-          partialMatch: false,
-          pattern: 'src/modules/*/application/**',
-        },
-        {
-          type: 'module-infrastructure',
-          partialMatch: false,
-          pattern: 'src/modules/*/infrastructure/**',
-        },
-        {
-          type: 'module-presentation',
-          partialMatch: false,
-          pattern: 'src/modules/*/presentation/**',
-        },
-        {
-          type: 'module-root',
-          partialMatch: false,
-          pattern: 'src/modules/*',
-        },
+        { type: 'database', partialMatch: false, pattern: 'src/database/**' },
+        { type: 'dto', partialMatch: false, pattern: 'src/*/dto/**' },
+        { type: 'scripts', partialMatch: false, pattern: 'src/scripts/**' },
+        // Broadest: a feature folder (auth/, users/, health/, …).
+        { type: 'feature', partialMatch: false, pattern: 'src/*' },
         { type: 'bootstrap', partialMatch: false, pattern: 'src' },
       ],
     },
@@ -203,20 +186,20 @@ export default tseslint.config(
             'Constitution Principle VIII: {{from.element.type}} may not import {{to.element.type}} — dependencies point inward.',
           policies: [
             {
-              // The domain layer is the centre. It imports nothing but itself,
-              // shared pure code, and contracts.
-              from: { element: { type: 'module-domain' } },
+              // A port is an interface declaration. It must not reach outward to
+              // the concrete things that implement it, or the indirection buys
+              // nothing.
+              from: { element: { type: 'ports' } },
               disallow: {
                 to: {
                   element: {
                     types: {
                       anyOf: [
-                        'module-application',
-                        'module-infrastructure',
-                        'module-presentation',
-                        'infrastructure',
+                        'integrations',
+                        'database',
+                        'feature',
+                        'bootstrap',
                         'common',
-                        'bootstrap',
                       ],
                     },
                   },
@@ -224,17 +207,19 @@ export default tseslint.config(
               },
             },
             {
-              // Application depends on ports, not on their implementations.
-              from: { element: { type: 'module-application' } },
+              // Entities are persistence models. They describe tables, not
+              // behaviour, and must not pull in services or adapters.
+              from: { element: { type: 'entities' } },
               disallow: {
                 to: {
                   element: {
                     types: {
                       anyOf: [
-                        'module-infrastructure',
-                        'module-presentation',
-                        'infrastructure',
+                        'integrations',
+                        'feature',
                         'bootstrap',
+                        'common',
+                        'database',
                       ],
                     },
                   },
@@ -242,20 +227,25 @@ export default tseslint.config(
               },
             },
             {
-              // Shared and contracts are leaves: nothing module-specific.
-              from: {
-                element: { types: { anyOf: ['shared', 'contracts'] } },
+              // An adapter implements a port. It must not depend on the feature
+              // that consumes it, or swapping providers stops being a config
+              // change — the property 008-eval-harness relies on.
+              from: { element: { type: 'integrations' } },
+              disallow: {
+                to: { element: { types: { anyOf: ['feature', 'bootstrap'] } } },
               },
+            },
+            {
+              // Shared pure code and the contract schemas are leaves.
+              from: { element: { types: { anyOf: ['shared', 'contracts'] } } },
               disallow: {
                 to: {
                   element: {
                     types: {
                       anyOf: [
-                        'module-domain',
-                        'module-application',
-                        'module-infrastructure',
-                        'module-presentation',
-                        'infrastructure',
+                        'feature',
+                        'integrations',
+                        'database',
                         'common',
                         'bootstrap',
                       ],

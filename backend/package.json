@@ -22,7 +22,7 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "typeorm": "typeorm-ts-node-commonjs --dataSource src/infrastructure/database/data-source.ts",
+    "typeorm": "typeorm-ts-node-commonjs --dataSource src/database/data-source.ts",
     "openapi:emit": "ts-node -r tsconfig-paths/register src/scripts/emit-openapi.ts"
   },
   "dependencies": {
@@ -55,6 +55,7 @@
     "@types/node": "^24.0.0",
     "@types/nodemailer": "^8.0.1",
     "@types/supertest": "^7.0.0",
+    "dotenv": "^17.4.2",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-boundaries": "^7.1.0",
