@@ -301,10 +301,31 @@ resume against pending records is the mechanism of record. Every pending state
 MUST have a timeout to a recoverable, retryable state — never an indefinite
 spinner.
 
-### XVI. Design Tokens Only
+### XVI. Design Tokens Only, and Appearance Resolves in One Place
 
 Colors, spacing, radii, and typography MUST come from the design token set. Raw
 hex values and ad-hoc numeric spacing in component code are prohibited.
+
+The token set MUST have two layers, and components MUST see only the second:
+
+- a **raw palette**, which no component may import; and
+- **semantic roles** (surface, text, border, and so on) defined once per
+  appearance — light and dark — with every role present in both.
+
+A component MUST NOT branch on the current appearance. No
+`isDark ? a : b`, no `colorScheme === 'dark'`, no per-component `dark:`
+variant. The light-to-dark mapping exists in exactly one file. A component
+consumes a semantic role and is correct in both appearances by construction.
+
+Surfaces owned by the navigation library and by the operating system — navigator
+and header backgrounds, the status bar — MUST be driven from the same semantic
+roles as the rest of the UI.
+
+*Rationale:* an appearance conditional inside a component makes every component
+a place the appearance can be wrong, and makes "renders correctly in both" a
+claim that can only be checked by looking at every screen instead of by
+inspecting one file. It is also how half-themed chrome ships: the screen body
+flips and the header does not.
 
 ### XVII. Ship Trustworthy Before Ship Clever
 
@@ -333,25 +354,46 @@ projects. Pick one model; this project picked direct native control.
 
 ---
 
-## Testing Requirements
+## Verification Requirements
 
-`app/` runs jest with two projects: a `node`-env project for `src/domain` and
-services, and a `react-native`-preset project for components.
+**Automated tests are not required by default.** Verification of a feature is
+its `quickstart.md`: an ordered set of manual checks traced to the feature's
+requirements and success criteria, walked on real devices before the feature is
+considered done. Task lists MUST NOT generate test tasks unless the feature
+explicitly asks for them.
 
-- `app/src/domain/**` — portion arithmetic and safety rails: unit tested, no
-  exceptions. Highest-consequence, cheapest-to-test code in the app.
-- `backend/src/shared/nutrition/**` and
-  `backend/src/modules/body-metrics/domain/**`: unit tested, no exceptions.
-- Safety-rail vectors: every vector in the duplicated fixture asserted on both
-  sides (Principle V), plus a CI diff of the two fixture files.
-- Services: unit tested with no renderer.
-- Feature hooks: tested with a mocked query client.
-- Pipeline steps: tested in isolation with fixture inputs.
-- Repository ports: application services tested against in-memory fakes, not a
-  live database.
-- One integration test per shipped feature covering the primary happy path.
-- Components that only lay out need no test. Any component with a conditional
-  does.
+Both projects keep a working test runner and their `verify` script, so a test can
+be added where one is wanted without setup cost. `app/` runs jest with two
+projects — a `node`-env project for `src/domain` and services, and a
+`react-native`-preset project for components.
+
+### Where automated tests remain mandatory
+
+Two carve-outs survive, because manual checking cannot substitute for them:
+
+1. **The health safety rails of Principle V.** Every vector in the duplicated
+   fixture MUST be asserted by a unit test on both sides, and CI MUST diff the
+   two fixture files. Principle V protects against physical harm, is named in
+   Governance as load-bearing, and its whole mechanism is two independent
+   implementations that cannot be shown to agree except by running the same
+   vectors against both.
+2. **The eval gate of Principle XI.** Accuracy scoring against the held-out set
+   is a measurement program, not a test suite, and is required regardless.
+
+*Rationale for the default:* a stated standard the project does not meet makes
+the whole document unreliable, which is worse than a lower standard honestly
+stated. What this costs is real and should be understood rather than discovered:
+success criteria expressed as counts over repeated trials — "100 of 100
+launches", "zero unexpected sign-outs under concurrent refresh", "zero silently
+dropped offline writes" — are regression tests by nature. Manual verification
+catches them once, on the day it is performed, and not again. The
+session-rotation-versus-refresh interaction is the clearest example: it passes
+casual manual testing and fails under concurrency.
+
+Principle I's requirement that services avoid React and I/O imports still
+stands. Its stated rationale was testability, and that rationale is now weaker —
+but the boundary continues to earn its place by keeping business rules out of
+components, which is the requirement the owner set at the outset.
 
 ---
 
@@ -416,9 +458,31 @@ Compliance is verified by `/analyze` per feature, by `lint-staged` on every
 commit, and by CI: `boundaries/dependencies` plus `no-restricted-imports` for
 Principles 0, I and VIII, `no-restricted-syntax` for IX, generated-types diff
 for VI, fixture diff and unit tests for V, `check:env` plus the `.env.example`
-specs for XIII, eval gate for XI.
+specs for XIII, eval gate for XI, and each feature's `quickstart.md` walked on
+real devices for everything else.
 
 ### Amendment log
+
+**3.0.0 — 2026-07-28.** Replaced the Testing Requirements section with
+Verification Requirements. Automated tests are no longer required by default;
+a feature's `quickstart.md`, walked on real devices, is its verification of
+record, and task lists do not generate test tasks unless asked. This is a
+deliberate weakening, made at the owner's instruction, and is a major version
+bump because it lowers a binding standard rather than adding to one.
+
+**Two carve-outs were deliberately NOT weakened**, because doing so as a side
+effect of a task-generation instruction is precisely what Governance forbids:
+Principle V's safety-rail vectors remain unit-tested on both sides with a CI
+fixture diff, and Principle XI's eval gate remains required. Weakening either
+needs its own explicit amendment.
+
+**2.4.0 — 2026-07-28.** Strengthened Principle XVI for light/dark support, added
+in `001-foundation`. Tokens must now be two-layered — a raw palette no component
+imports, and semantic roles defined once per appearance — components may not
+branch on the current appearance, and navigation-library and OS-owned surfaces
+must be driven from the same roles. Previously the principle banned raw hex but
+allowed a component to decide the appearance for itself, which is the failure
+mode that ships half-themed chrome.
 
 **2.3.0 — 2026-07-28.** Added to Development Workflow: implementation must
 consult the installed stack skills for the area being worked on, and skills are
@@ -453,4 +517,4 @@ narrowed to OpenAI; III and XI gained structured-output validation and pinned
 model-id requirements. Mobile paths updated from Expo Router to React
 Navigation.
 
-**Version:** 2.3.0 | **Ratified:** 2026-07-28 | **Last Amended:** 2026-07-28
+**Version:** 3.0.0 | **Ratified:** 2026-07-28 | **Last Amended:** 2026-07-28

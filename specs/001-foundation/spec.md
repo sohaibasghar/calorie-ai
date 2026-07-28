@@ -111,6 +111,26 @@ A signed-in person opens their profile, sees their own details, changes their di
 
 ---
 
+### User Story 6 - Choose a light or dark appearance (Priority: P3)
+
+A person opens settings, chooses light, dark, or follow-my-device, and the app changes immediately. It stays that way next time they open the app, and it never flashes the wrong appearance while launching.
+
+**Why this priority**: The appearance a person chooses is theirs, and a food log gets opened late at night when a bright screen is genuinely unpleasant. It is P3 because the shell functions in a single appearance — but the *token architecture* behind it is not optional and not P3: every component built in this release consumes it, so it must exist before the component set, or all of it gets rebuilt.
+
+**Independent Test**: Switch to dark, force-quit, reopen, and confirm the app is still dark with no light frame visible at launch. Then set follow-my-device and change the device setting.
+
+**Acceptance Scenarios**:
+
+1. **Given** a person on settings, **When** they choose dark, **Then** every visible surface, text, border, and icon changes to the dark appearance immediately, with no restart and nothing left illegible.
+2. **Given** a person who has chosen an appearance, **When** they force-quit and reopen the app, **Then** their choice is still in effect and no frame is drawn in the other appearance.
+3. **Given** a person on settings, **When** they choose follow-my-device, **Then** the app matches the device setting immediately.
+4. **Given** a person set to follow-my-device, **When** they change the device appearance while the app is open, **Then** the app follows without a restart.
+5. **Given** a person who has explicitly chosen light or dark, **When** the device appearance changes, **Then** the app keeps their explicit choice and does not override it.
+6. **Given** a first-time person who has chosen nothing, **When** they open the app, **Then** it follows the device setting.
+7. **Given** any screen in the app, **When** it is viewed in either appearance, **Then** text remains legible against its background and no element becomes invisible.
+
+---
+
 ### Edge Cases
 
 - A person opens a password-reset link that has already been used, or that has expired: they are told which, and offered a fresh one.
@@ -125,6 +145,11 @@ A signed-in person opens their profile, sees their own details, changes their di
 - The app is opened for the first time with no stored session at all: the person reaches sign-in without an error being shown.
 - A person's long-lived session is used from a second device: the specified behaviour is that both remain usable, and both appear in nothing (no session management UI is in scope).
 - The device clock is significantly wrong: session validity is judged by the server, not the device.
+- **The app is launched with no stored appearance choice**: it follows the device, and this is indistinguishable to the person from having chosen follow-my-device.
+- **The device is set to an appearance the app cannot determine**: the app falls back to light rather than failing or showing an unstyled screen.
+- **A person signs out**: their appearance choice survives, because it belongs to the device rather than to the account.
+- **A person signs in on a second device**: their appearance choice does not follow them. Appearance is a per-device preference, matching how the device's own setting behaves.
+- **The appearance changes while a sheet, toast, or error screen is open**: those surfaces change too, rather than remaining in the previous appearance until dismissed.
 
 ## Requirements *(mandatory)*
 
@@ -174,14 +199,22 @@ A signed-in person opens their profile, sees their own details, changes their di
 - **FR-028**: Users MUST be able to view their email address and display name.
 - **FR-029**: Users MUST be able to change their display name, with the change persisting across restarts.
 
+**Theme and appearance**
+
+- **FR-030**: System MUST support a light appearance and a dark appearance, and MUST render every screen and component correctly in both.
+- **FR-031**: Users MUST be able to choose light, dark, or follow-the-device, and System MUST default to follow-the-device.
+- **FR-032**: System MUST persist the choice on the device and apply it on the next launch without the person choosing again.
+- **FR-033**: System MUST apply the stored appearance before the first screen is drawn, so no frame is rendered in the wrong appearance.
+- **FR-034**: System MUST follow a change to the device appearance setting, while it is set to follow-the-device, without needing a restart.
+
 **Abuse protection**
 
-- **FR-030**: System MUST rate-limit registration, sign-in, and password-reset requests, per address and per origin, and MUST NOT let the limiting itself reveal whether an address is registered.
-- **FR-031**: System MUST apply the reset-path rate limit identically to registered and unregistered addresses, so that the limit is not a channel for discovering which is which.
+- **FR-035**: System MUST rate-limit registration, sign-in, and password-reset requests, per address and per origin, and MUST NOT let the limiting itself reveal whether an address is registered.
+- **FR-036**: System MUST apply the reset-path rate limit identically to registered and unregistered addresses, so that the limit is not a channel for discovering which is which.
 
 **Scope boundary**
 
-- **FR-032**: This feature MUST NOT include any capability relating to food, meals, photograph capture, or nutrition values. Destinations for those exist as placeholders only.
+- **FR-037**: This feature MUST NOT include any capability relating to food, meals, photograph capture, or nutrition values. Destinations for those exist as placeholders only.
 
 ### Key Entities
 
@@ -189,6 +222,7 @@ A signed-in person opens their profile, sees their own details, changes their di
 - **Identity**: how one person proves who they are — either an email-and-password credential or an assertion from an external identity provider. **A person holds exactly one, permanently.** There is no linking, so the route used at registration is the only route that account can ever be reached by.
 - **Session**: a person's established access on one device. Has a short-lived part used for ordinary requests and a long-lived part used only to renew it, the latter being replaced on every use.
 - **Password reset request**: a single-use, time-limited token allowing one person to set a new password, sent to the address on the account.
+- **Appearance preference**: one of light, dark, or follow-the-device. Belongs to the device, not the account, and survives sign-out. Its default is follow-the-device.
 
 ## Success Criteria *(mandatory)*
 
@@ -206,6 +240,10 @@ A signed-in person opens their profile, sees their own details, changes their di
 - **SC-010**: A profile display-name change survives a force-quit and reopen in 100% of attempts.
 - **SC-011**: Zero people are placed in a second, empty account by using a sign-in route other than the one they registered with. Every such attempt is refused with a message naming the route to use instead.
 - **SC-012**: At least 90% of testers who deliberately pick the wrong sign-in route understand from the message alone what to do next, without support.
+- **SC-013**: Every screen and component in this release renders correctly in both appearances, verified screen by screen — zero surfaces with unreadable text, invisible elements, or colours that fail to change.
+- **SC-014**: An appearance choice survives a force-quit and reopen in 100% of attempts, with zero frames drawn in the other appearance at launch.
+- **SC-015**: With follow-my-device set, a device appearance change is reflected without a restart in 100% of attempts; with an explicit choice set, a device change overrides it in zero attempts.
+- **SC-016**: Text-to-background contrast meets the standard readability ratio in both appearances for every text style in the token set.
 
 ## Assumptions
 

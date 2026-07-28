@@ -1,6 +1,8 @@
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
-shell commands, and other important information, read the current plan
+shell commands, and other important information, read the current plan:
+`specs/001-foundation/plan.md`, with `research.md`, `data-model.md`,
+`contracts/`, and `quickstart.md` beside it.
 <!-- SPECKIT END -->
 
 # CalorieAI
@@ -177,6 +179,25 @@ these specific ones do not apply here:
 `nestjs-best-practices` says never use `synchronize: true` **in production**.
 This project is stricter: constitution IX forbids it in **every** environment,
 including local development. The stricter rule wins.
+
+`nestjs-best-practices` → `security-validate-all-input` prescribes
+**class-validator**. Constitution VI mandates zod via `nestjs-zod`, because the
+same schemas must generate the OpenAPI document the app's types come from —
+class-validator cannot do that. **Use nestjs-zod.**
+
+`react-native-design` examples use **raw hex colours** (`#1f2937`, `#6b7280`).
+Constitution XVI allows design tokens only. Copy the patterns, not the literals.
+
+`react-native-design` recommends **`expo-font`** for custom fonts. Constitution
+XVIII forbids Expo. Use `react-native-asset`.
+
+`react-native-design` says "use FlatList for lists"; `vercel-react-native-skills`
+says FlashList for large lists. PRD §4 chooses **FlashList**.
+
+**⚠ TypeORM is at 1.x, not 0.3.x.** Every tutorial, answer, and remembered
+example — including this skill's own snippets — describes 0.3.x. Read the
+installed typings in `backend/node_modules/typeorm` before writing DataSource,
+entity, or migration code. See `specs/001-foundation/research.md` §1.
 
 Where any skill conflicts with `.specify/memory/constitution.md`, the
 constitution wins. Skills are advice; the constitution is binding.

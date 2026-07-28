@@ -505,7 +505,8 @@ One caveat: `npm run test:e2e` boots `AppModule` and therefore needs a valid env
 - TanStack Query: provider, MMKV persister (queries only), lifecycle managers wired (§4)
 - `openapi.json` snapshot committed + `api:types` script producing `generated.ts`
 - Zustand auth store + keychain token persistence, session restore on cold start
-- NativeWind + design tokens + react-native-reusables base set (Button, Input, Card, Sheet, Toast, Skeleton)
+- NativeWind + two-layer design tokens (raw palette + semantic roles per appearance) + react-native-reusables base set (Button, Input, Card, Sheet, Toast, Skeleton)
+- Light and dark appearances across every screen including signed-out ones, with a light/dark/follow-device preference persisted per device and applied before first paint; React Navigation's theme and the status bar driven from the same tokens
 - Error boundary, toast host, offline banner
 - Auth screens: sign-in, sign-up, forgot password
 - Placeholder screens for all four tabs and drawer items

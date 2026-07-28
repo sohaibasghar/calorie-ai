@@ -47,7 +47,21 @@ Five questions asked and answered. The spec grew from 27 requirements to 32 and 
 - **No accessibility baseline** (recorded as an exclusion in Assumptions). Recorded rather than omitted because the shared component set built here is inherited by every screen in 002–010, so a baseline added later means revisiting all of them; and because store expectations and accessibility legislation in some jurisdictions may make this launch-blocking.
 - **Account deletion stays out of M0** (recorded as an affirmed exclusion). Accepted: data-protection expectations unmet, squatted addresses stay blocked indefinitely with no release mechanism, and the erasure path will need writing across 002, 003, 004, and 009 rather than across the three record types that exist today.
 
-**⚠ PRD divergence created by this session.** PRD §7 still lists "Email verification flow" in backend M0 scope and "verify email" among the M0 auth screens. The spec no longer does. The PRD needs updating to match, or the two will be read as contradictory during planning.
+**PRD divergence created by this session — since reconciled.** PRD §7 listed an email verification flow and a verify-email screen. Closed in commit `0811660`, which updated the scope lists and added a clarification note naming this spec as authoritative.
+
+## Scope addition 2026-07-28 — light/dark appearance
+
+Added after planning, at the owner's request: User Story 6 (P3), FR-030 – FR-034, SC-013 – SC-016, one entity, and six edge cases. Spec now has 6 stories, 37 requirements, 16 success criteria.
+
+Partly anticipated already — constitution II names "theme" as permitted client state and PRD §7 listed design tokens in M0 — so what is genuinely new is the **switching** and the **persistence**.
+
+Three judgement calls, all recorded in the plan rather than left implicit:
+
+- **The token architecture is not P3 even though the toggle is.** Every component in this release consumes it, so it is ordered before the component set; building components first means rebuilding them.
+- **Per-device, not per-account.** No column, no endpoint, no sync. Matches how the OS setting behaves. Accepted cost: a new device starts at follow-device rather than inheriting. Reversible later — a `users` column plus a `PATCH /users/me` field.
+- **Components may not branch on the appearance.** This drove a constitution amendment (XVI, version 2.4.0): tokens are now two-layered, the light-to-dark mapping lives in exactly one file, and navigation-library and OS-owned surfaces must be driven from the same roles. The previous wording banned raw hex but permitted `isDark ? a : b` inside a component, which is how half-themed chrome ships and what would have made SC-013 unverifiable by inspection.
+
+No new dependency: NativeWind, MMKV, and Zustand are all already in this feature for other reasons.
 
 **Gaps that block a public launch and are deliberately not in scope here:**
 
