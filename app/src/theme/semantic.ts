@@ -23,17 +23,22 @@ const light = {
   // Text
   'text-primary': palette.slate[900],
   'text-secondary': palette.slate[600],
-  'text-muted': palette.slate[400],
-  'text-inverse': palette.white,
+  // slate[400] on white is 2.56:1 — below AA. `npm run check:contrast` rejects it.
+  'text-muted': palette.slate[500],
   // Lines
   border: palette.slate[200],
   'border-strong': palette.slate[300],
   // Intent
-  accent: palette.green[600],
+  // green[600] is the brand green, but white on it is only 3.30:1 and it is also
+  // used as text on a surface. green[700] clears AA in both directions.
+  accent: palette.green[700],
   'accent-text': palette.white,
   danger: palette.red[600],
   'danger-text': palette.white,
   warning: palette.amber[600],
+  // Amber is light: white on it is only 3.19:1, so warning text is dark in
+  // *both* appearances — which is why it is a paired role of its own.
+  'warning-text': palette.slate[950],
   // Feedback
   skeleton: palette.slate[200],
   overlay: 'rgba(2, 6, 23, 0.5)',
@@ -47,8 +52,7 @@ const dark: Record<SemanticRole, string> = {
   'surface-sunken': palette.black,
   'text-primary': palette.slate[50],
   'text-secondary': palette.slate[300],
-  'text-muted': palette.slate[500],
-  'text-inverse': palette.slate[950],
+  'text-muted': palette.slate[400],
   border: palette.slate[800],
   'border-strong': palette.slate[700],
   accent: palette.green[400],
@@ -56,6 +60,7 @@ const dark: Record<SemanticRole, string> = {
   danger: palette.red[400],
   'danger-text': palette.slate[950],
   warning: palette.amber[400],
+  'warning-text': palette.slate[950],
   skeleton: palette.slate[800],
   overlay: 'rgba(0, 0, 0, 0.6)',
 };

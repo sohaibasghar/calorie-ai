@@ -3,6 +3,7 @@
  */
 
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { useColorScheme } from 'nativewind';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -16,6 +17,7 @@ import { ToastHost } from './src/components/ToastHost';
 import { queryClient } from './src/lib/query/client';
 import { mmkvPersister } from './src/lib/query/persister';
 import { setupQueryLifecycle } from './src/lib/query/setup';
+import { applyStoredAppearance } from './src/store/appearance.store';
 import { connectAuthToApiClient } from './src/store/auth.store';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { ThemeProvider } from './src/theme';
@@ -27,7 +29,23 @@ import { ThemeProvider } from './src/theme';
  */
 connectAuthToApiClient();
 
+/**
+ * Applies the stored appearance preference **before the first render**, from a
+ * synchronous MMKV read — so no frame is ever drawn in the wrong appearance
+ * (FR-033). An effect would run after that first frame, which is precisely the
+ * flash this avoids.
+ */
+applyStoredAppearance();
+
 function App() {
+  /**
+   * The *resolved* appearance, from NativeWind. While the preference is `system`
+   * this follows the device with no restart and no listener of ours (FR-034);
+   * the store holds the preference, NativeWind resolves it.
+   */
+  const { colorScheme } = useColorScheme();
+  const appearance = colorScheme ?? 'light';
+
   useEffect(() => {
     // Without this, refetch-on-focus and offline pausing silently do nothing —
     // they default to browser events that do not exist here (PRD §4).
@@ -48,12 +66,12 @@ function App() {
           persistOptions={{ persister: mmkvPersister }}
         >
           {/*
-            Appearance is hard-coded to light until T083–T088 add the persisted
-            preference. ThemeProvider is already the single place the light/dark
-            mapping is applied, so that task changes this one prop and nothing
-            else (constitution XVI).
+            One resolved value feeds the token variables, the navigator theme, and
+            the status bar. Passing it from a single place is what stops the chrome
+            disagreeing with the content — the usual way a half-applied dark mode
+            ships (research §13).
           */}
-          <ThemeProvider appearance="light">
+          <ThemeProvider appearance={appearance}>
             {/*
               Order matters. ErrorBoundary is outermost so a render failure
               anywhere below shows the recovery screen rather than a blank one
@@ -67,7 +85,7 @@ function App() {
             <ErrorBoundary>
               <ToastHost>
                 <ConnectivityFrame>
-                  <RootNavigator appearance="light" />
+                  <RootNavigator appearance={appearance} />
                 </ConnectivityFrame>
               </ToastHost>
             </ErrorBoundary>

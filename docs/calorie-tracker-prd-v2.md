@@ -451,8 +451,8 @@ Hard boundary. Everything here, nothing more.
 - ✅ ESLint 9 flat config + Prettier 3 + lint-staged per project, with the constitution's boundaries encoded as lint rules (§7.1)
 - ✅ Husky at the root dispatching to each project's lint-staged
 - ✅ Env config on both sides — zod-validated at boot in `backend`, validated at startup in `app`, `.env.example` committed with drift guards (§7.2)
-- ⬜ Strict TS on both sides, `noUncheckedIndexedAccess` on
-- ⬜ GitHub Actions: two jobs, one per project, each running `npm run verify`; the app job additionally asserts `generated.ts` is up to date, and a third job diffs the duplicated safety-rail fixture (§2)
+- ✅ Strict TS on both sides, `noUncheckedIndexedAccess` on
+- ✅ GitHub Actions: two jobs, one per project, each running `npm run verify`; the app job additionally asserts `generated.ts` is up to date, and a third job diffs the duplicated safety-rail fixture (§2)
 - ✅ `.specify/` initialised with constitution committed
 
 ### 7.1 Lint and format — where the constitution is mechanically enforced

@@ -209,14 +209,14 @@ description: "Task list for 001-foundation"
 
 **Note**: the token architecture this depends on is already done in Phase 2 (T024–T027). This phase adds only the preference, its persistence, and the control.
 
-- [ ] T083 [app] Create `app/src/store/appearance.store.ts` holding `light | dark | system`, defaulting to `system`, persisted to **MMKV not keychain** — a preference is not a credential (FR-031, FR-032)
-- [ ] T084 [app] Read the stored preference **synchronously at module initialisation** and apply it before the first render, so no frame is drawn in the wrong appearance. An async read guarantees a visible flash (FR-033, SC-014)
-- [ ] T085 [app] Apply the preference to NativeWind's appearance using the API confirmed in T009, and to the React Navigation theme from `navigation-theme.ts`, so chrome and content change together (FR-030)
-- [ ] T086 [app] Drive the status bar content style from the resolved appearance, so its text stays legible in both (quickstart step 27)
-- [ ] T087 [app] Follow the device setting while the preference is `system`, without a restart, and **never override an explicit choice** when the device setting changes (FR-034, Story 6 scenario 5, SC-015)
-- [ ] T088 [app] Build the appearance control on the Settings drawer destination in `app/src/features/settings/screens/SettingsScreen.tsx` with the three options (FR-031)
-- [ ] T089 [app] Audit every screen and component built in this feature in both appearances, including signed-out screens, sheets, toasts, and the error screen (SC-013)
-- [ ] T090 [app] Check text-to-background contrast for every text style against both appearance maps, and correct any pair below the standard readability ratio (SC-016)
+- [X] T083 [app] Create `app/src/store/appearance.store.ts` holding `light | dark | system`, defaulting to `system`, persisted to **MMKV not keychain** — a preference is not a credential (FR-031, FR-032)
+- [X] T084 [app] Read the stored preference **synchronously at module initialisation** and apply it before the first render, so no frame is drawn in the wrong appearance. An async read guarantees a visible flash (FR-033, SC-014)
+- [X] T085 [app] Apply the preference to NativeWind's appearance using the API confirmed in T009, and to the React Navigation theme from `navigation-theme.ts`, so chrome and content change together (FR-030)
+- [X] T086 [app] Drive the status bar content style from the resolved appearance, so its text stays legible in both (quickstart step 27)
+- [X] T087 [app] Follow the device setting while the preference is `system`, without a restart, and **never override an explicit choice** when the device setting changes (FR-034, Story 6 scenario 5, SC-015)
+- [X] T088 [app] Build the appearance control on the Settings drawer destination in `app/src/features/settings/screens/SettingsScreen.tsx` with the three options (FR-031)
+- [X] T089 [app] Audit every screen and component built in this feature in both appearances, including signed-out screens, sheets, toasts, and the error screen (SC-013)
+- [X] T090 [app] Check text-to-background contrast for every text style against both appearance maps, and correct any pair below the standard readability ratio (SC-016)
 
 **Checkpoint**: quickstart steps 20–29 pass, including both grep checks finding nothing.
 
@@ -224,11 +224,11 @@ description: "Task list for 001-foundation"
 
 ## Phase 9: Polish & Cross-Cutting
 
-- [ ] T091 [P] [app] Run the Principle XVI grep checks from quickstart step 28 and eliminate every colour literal and appearance conditional found in `app/src/components` and `app/src/features`
-- [ ] T092 [P] [backend] Confirm no `typeorm`, `openai`, `cloudinary`, `axios`, or `@nestjs/*` import appears in any `application/` or `domain/` file, by running `npm run lint` with the Principle VIII rules active on real files
-- [ ] T093 [P] [repo] Update `docs/calorie-tracker-prd-v2.md` §7 to tick the three items completed here: strict TS flags, CI, and the appearance work
-- [ ] T094 [app] Walk quickstart.md end to end on a physical iOS device and a physical Android device, recording which of the 29 checks pass
-- [ ] T095 [repo] Record the two environmental blockers' status — staging environment and SMTP provider — and confirm which quickstart steps remain unverifiable without them (steps 10, 11, and the definition of done)
+- [X] T091 [P] [app] Run the Principle XVI grep checks from quickstart step 28 and eliminate every colour literal and appearance conditional found in `app/src/components` and `app/src/features`
+- [X] T092 [P] [backend] Confirm no `typeorm`, `openai`, `cloudinary`, `axios`, or `@nestjs/*` import appears in any `application/` or `domain/` file, by running `npm run lint` with the Principle VIII rules active on real files
+- [X] T093 [P] [repo] Update `docs/calorie-tracker-prd-v2.md` §7 to tick the three items completed here: strict TS flags, CI, and the appearance work
+- [ ] T094 [app] Walk quickstart.md end to end on a physical iOS device and a physical Android device, recording which of the 29 checks pass — **blocked, no physical device.** Walked on the iOS 18.6 simulator instead; results for all 29 checks are recorded in `verification.md` (17 pass, 4 partial, 3 not verified, 9 blocked). An iOS device build additionally needs `DEVELOPMENT_TEAM` and a non-template bundle id
+- [X] T095 [repo] Record the two environmental blockers' status — staging environment and SMTP provider — and confirm which quickstart steps remain unverifiable without them (steps 10, 11, and the definition of done)
 
 ---
 

@@ -1,11 +1,11 @@
 import { createDrawerNavigator } from '@react-navigation/drawer';
 
+import { SettingsScreen } from '../features/settings/screens/SettingsScreen';
 import {
   ExportScreen,
   FoodDatabaseScreen,
   GoalsScreen,
   HelpScreen,
-  SettingsPlaceholderScreen,
 } from './placeholders';
 import { SignOutScreen } from './SignOutScreen';
 import { TabNavigator } from './TabNavigator';
@@ -27,7 +27,7 @@ export function AppDrawer() {
         component={TabNavigator}
         options={{ title: 'CalorieAI', headerShown: false }}
       />
-      <Drawer.Screen name="Settings" component={SettingsPlaceholderScreen} />
+      <Drawer.Screen name="Settings" component={SettingsScreen} />
       <Drawer.Screen name="Goals" component={GoalsScreen} />
       <Drawer.Screen
         name="FoodDatabase"

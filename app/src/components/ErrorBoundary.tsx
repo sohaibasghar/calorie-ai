@@ -6,6 +6,30 @@ import { Button } from './ui';
 type State = { error: Error | null };
 
 /**
+ * The recovery screen itself, separated from the boundary that decides when to
+ * show it.
+ *
+ * Split out so it can be rendered without throwing. Triggering a real render
+ * failure to look at this screen brings up the dev LogBox overlay, which covers
+ * the very thing being checked — so in development the fallback was effectively
+ * unviewable. It is also the only part worth reusing if another surface ever needs
+ * the same treatment.
+ */
+export function ErrorFallback({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View className="flex-1 items-center justify-center gap-4 bg-surface p-6">
+      <Text className="text-2xl font-semibold text-text-primary">
+        Something went wrong
+      </Text>
+      <Text className="text-center text-base text-text-secondary">
+        The screen could not be displayed. Nothing you logged has been lost.
+      </Text>
+      <Button label="Try again" onPress={onRetry} />
+    </View>
+  );
+}
+
+/**
  * Presents a recoverable screen for an unanticipated failure, rather than a blank
  * screen or a termination (FR-026).
  *
@@ -33,19 +57,6 @@ export class ErrorBoundary extends Component<PropsWithChildren, State> {
       return this.props.children;
     }
 
-    return (
-      <View className="flex-1 items-center justify-center gap-4 bg-surface p-6">
-        <Text className="text-2xl font-semibold text-text-primary">
-          Something went wrong
-        </Text>
-        <Text className="text-center text-base text-text-secondary">
-          The screen could not be displayed. Nothing you logged has been lost.
-        </Text>
-        <Button
-          label="Try again"
-          onPress={() => this.setState({ error: null })}
-        />
-      </View>
-    );
+    return <ErrorFallback onRetry={() => this.setState({ error: null })} />;
   }
 }

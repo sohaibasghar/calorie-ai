@@ -16,7 +16,6 @@ const SEMANTIC_ROLES = [
   'text-primary',
   'text-secondary',
   'text-muted',
-  'text-inverse',
   'border',
   'border-strong',
   'accent',
@@ -24,6 +23,7 @@ const SEMANTIC_ROLES = [
   'danger',
   'danger-text',
   'warning',
+  'warning-text',
   'skeleton',
   'overlay',
 ];

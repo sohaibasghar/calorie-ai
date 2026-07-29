@@ -40,10 +40,6 @@ export const StatsScreen = () => (
 export const CaptureScreen = () => (
   <Placeholder title="Capture" arrivesWith="004-photo-upload" />
 );
-/** Replaced by the real settings screen in T088, which adds the appearance control. */
-export const SettingsPlaceholderScreen = () => (
-  <Placeholder title="Settings" arrivesWith="T088, the appearance control" />
-);
 export const GoalsScreen = () => (
   <Placeholder title="Goals" arrivesWith="010-weight-planning" />
 );

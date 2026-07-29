@@ -30,7 +30,7 @@ export function OfflineBanner() {
         paddingBottom: spacing[2],
       }}
     >
-      <Text className="text-center text-sm font-semibold text-text-inverse">
+      <Text className="text-center text-sm font-semibold text-warning-text">
         No connection. You can read what is already loaded, but not save
         changes.
       </Text>
