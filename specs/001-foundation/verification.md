@@ -44,7 +44,7 @@ environment, with the reason.
 
 | # | Check | Status | How |
 |---|---|---|---|
-| 12 | Exactly four tabs; drawer items; nothing in both | pass | screenshots: Today, Stats, Capture, Profile. Sign-out is a drawer destination only — the profile screen deliberately does not repeat it |
+| 12 | Exactly four tabs; drawer items; nothing in both | pass | screenshots: Today, Stats, Capture, Profile. Sign-out is offered in the drawer only — the profile screen deliberately does not repeat it. The drawer's six destinations are tab routes hidden from the bar, so the bar persists on them; verified on Settings and Food database, with the four tabs still evenly spread and none highlighted |
 | 13 | Signed out cannot reach signed-in content; no back-gesture out of the shell | pass | branches are rendered conditionally, so the route does not exist; confirmed by forcing the auth branch and finding no shell reachable |
 
 ## Failure behaviour

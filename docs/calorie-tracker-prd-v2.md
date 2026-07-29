@@ -286,14 +286,20 @@ AppState.addEventListener('change', status =>
 
 ## 5. Navigation — protected routes, drawer + tabs
 
-React Navigation, three-state auth switch at the root, Tabs nested inside Drawer:
+React Navigation, three-state auth switch at the root, Tabs nested inside Drawer.
+
+**The tab bar stays on screen everywhere inside the shell**, including on the drawer's own destinations. That requires them to be *tab routes hidden from the bar* rather than sibling drawer screens: a drawer screen replaces the tab navigator, so the bar unmounts with it. The drawer therefore holds one screen — the tab navigator — and a custom `drawerContent` that navigates into the nested routes. FR-018 is unaffected; "which navigator owns a screen" and "where it is offered" are separate questions.
+
+The cost, stated so nobody rediscovers it: these are tab routes, so leaving Settings returns to the previously focused tab rather than unwinding a push.
 
 ```
 src/navigation/
 ├── RootNavigator.tsx        # auth status switch: loading | authenticated | anonymous
 ├── AuthStack.tsx            # SignIn, SignUp, ForgotPassword
-├── AppDrawer.tsx            # sidebar: Settings, Goals, Food Database, Export, Help, Sign Out
-├── TabNavigator.tsx         # bottom tabs: Today | Stats | Capture | Profile
+├── AppDrawer.tsx            # holds TabNavigator + custom content offering the six occasional routes
+├── DrawerMenuButton.tsx     # header button; the drawer is otherwise invisible to a tab user
+├── TabNavigator.tsx         # every signed-in screen. In the bar: Today | Stats | Capture | Profile
+│                            # hidden from the bar: Settings, Goals, Food Database, Export, Help, Sign Out
 ├── MealModal.tsx            # meal/:id — presented modally, outside tabs
 └── types.ts                 # ParamList types for every navigator
 ```
