@@ -189,6 +189,33 @@ three-state guard is wrong.
 `npm start` alone leaves you on the old binary, which surfaces as
 `Invariant Violation: TurboModuleRegistry.getEnforcing('X') could not be found`.
 
+**`initialRouteName` and fast refresh.** Fast refresh preserves navigation state,
+so changing a navigator's `initialRouteName` appears to do nothing. Remount with
+`xcrun simctl terminate <udid> <bundle-id> && xcrun simctl launch …`.
+
+**The dev LogBox covers the screen you are auditing.** Anything that reaches
+`console.error` — including `ErrorBoundary.componentDidCatch` — raises a full-screen
+overlay. This is why the recovery screen is a separately exported `ErrorFallback`:
+it can be rendered without throwing.
+
+## Backend traps
+
+**`NestFactory.create` terminates the process itself on a module-graph error**, and
+`{ logger: false }` suppresses the message — so the script exits 1 with *no output
+at all*, which reads as "it silently did nothing". Any script that creates an app
+without listening (`scripts/emit-openapi.ts`) must pass `abortOnError: false` so the
+failure arrives as a rejection you can print.
+
+**A module may only export what it imports or provides.** Re-exporting `JwtModule`
+from a module that gets it via another module is rejected at boot with
+`Nest cannot export a provider/module that is not a part of the currently processed
+module`. Export the intermediate module instead.
+
+**`nest start` runs a compiled `dist/`.** A dev server left running from an earlier
+session serves stale code, so a new route 404s against what looks like a live
+backend. Check `ps -o command= -p $(lsof -ti tcp:3000)` before debugging a missing
+endpoint.
+
 ## Skills to consult when implementing
 
 Four skills are installed in `.agents/skills/` and symlinked into `.claude/skills/`
