@@ -1,6 +1,6 @@
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { Button, Input } from '../../../components/ui';
+import { Button, Input, Screen } from '../../../components/ui';
 import { useSignUp } from '../hooks/useSignUp';
 
 /**
@@ -15,11 +15,7 @@ export function SignUpScreen() {
   const form = useSignUp();
 
   return (
-    <ScrollView
-      className="flex-1 bg-surface"
-      contentContainerClassName="gap-4 p-6"
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen edges={{ top: false }}>
       <View className="gap-1">
         <Text className="text-3xl font-semibold text-text-primary">
           Create an account
@@ -59,6 +55,6 @@ export function SignUpScreen() {
         onPress={form.submit}
         loading={form.isSubmitting}
       />
-    </ScrollView>
+    </Screen>
   );
 }

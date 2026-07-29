@@ -1,17 +1,13 @@
-import { ScrollView, Text } from 'react-native';
+import { Text } from 'react-native';
 
-import { Button, Card, Input } from '../../../components/ui';
+import { Button, Card, Input, Screen } from '../../../components/ui';
 import { useForgotPassword } from '../hooks/useForgotPassword';
 
 export function ForgotPasswordScreen({ onBack }: { onBack: () => void }) {
   const form = useForgotPassword();
 
   return (
-    <ScrollView
-      className="flex-1 bg-surface"
-      contentContainerClassName="gap-4 p-6"
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen edges={{ top: false }}>
       <Text className="text-3xl font-semibold text-text-primary">
         Reset your password
       </Text>
@@ -57,6 +53,6 @@ export function ForgotPasswordScreen({ onBack }: { onBack: () => void }) {
       )}
 
       <Button label="Back to sign in" variant="secondary" onPress={onBack} />
-    </ScrollView>
+    </Screen>
   );
 }

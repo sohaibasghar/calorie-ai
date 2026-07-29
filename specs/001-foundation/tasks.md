@@ -149,11 +149,11 @@ description: "Task list for 001-foundation"
 
 **Independent Test**: Visit every destination in both groups; confirm none appears twice and that signed-out access is impossible.
 
-- [ ] T063 [app] Create `app/src/navigation/TabNavigator.tsx` with exactly four tabs — Today, Stats, Capture, Profile — themed from `navigation-theme.ts` (FR-017)
-- [ ] T064 [app] Create `app/src/navigation/AppDrawer.tsx` with Settings, Goals, Food Database, Export, Help, Sign Out, nesting the tab navigator, with no destination duplicated between the two groups (FR-018)
-- [ ] T065 [P] [app] Create placeholder screens for the tab and drawer destinations under `app/src/features/*/screens/` or `app/src/navigation/placeholders/`. Placeholders only — **no food, meal, camera, or nutrition capability** (FR-037)
-- [ ] T066 [app] Render `AppDrawer` from the `authenticated` branch of `RootNavigator` and confirm the back gesture cannot reach the auth stack (FR-021, FR-022)
-- [ ] T067 [app] Add the `linking` configuration to `RootNavigator.tsx` alongside the param lists (PRD §5 — deep links do not fall out of a file tree here)
+- [x] T063 [app] Create `app/src/navigation/TabNavigator.tsx` with exactly four tabs — Today, Stats, Capture, Profile — themed from `navigation-theme.ts` (FR-017)
+- [x] T064 [app] Create `app/src/navigation/AppDrawer.tsx` with Settings, Goals, Food Database, Export, Help, Sign Out, nesting the tab navigator, with no destination duplicated between the two groups (FR-018)
+- [x] T065 [P] [app] Create placeholder screens for the tab and drawer destinations under `app/src/features/*/screens/` or `app/src/navigation/placeholders/`. Placeholders only — **no food, meal, camera, or nutrition capability** (FR-037)
+- [x] T066 [app] Render `AppDrawer` from the `authenticated` branch of `RootNavigator` and confirm the back gesture cannot reach the auth stack (FR-021, FR-022)
+- [x] T067 [app] Add the `linking` configuration to `RootNavigator.tsx` alongside the param lists (PRD §5 — deep links do not fall out of a file tree here) — done in T034; verified present
 
 **Checkpoint**: quickstart steps 12–13 pass.
 

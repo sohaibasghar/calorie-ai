@@ -13,7 +13,15 @@ module.exports = {
   // adding it here jest fails with `SyntaxError: Unexpected token '<'` from
   // css-interop's doctor.native.js — which reads like a NativeWind bug and is
   // really a transform-scope one.
+  // The RN preset ships an allowlist of node_modules to transform. Several of
+  // these publish untranspiled ESM or JSX, so without them jest fails with
+  // `SyntaxError: Unexpected token 'export'` or `'<'` — which reads like a bug in
+  // the library and is really a transform-scope problem.
+  //
+  // `react-native[^/]*` rather than naming each package: an explicit list breaks
+  // every time a navigator pulls in a new react-native-* dependency, which is how
+  // react-native-drawer-layout broke this.
   transformIgnorePatterns: [
-    'node_modules/(?!(?:@react-native|react-native|nativewind|react-native-css-interop|react-native-reanimated|@react-navigation|react-native-gesture-handler|react-native-screens|react-native-safe-area-context)/)',
+    'node_modules/(?!(?:@react-native|@react-navigation|react-native[^/]*|nativewind|react-native-css-interop)/)',
   ],
 };

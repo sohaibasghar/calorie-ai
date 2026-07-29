@@ -1,6 +1,6 @@
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { Button, Card, Input } from '../../../components/ui';
+import { Button, Card, Input, Screen } from '../../../components/ui';
 import { useSignIn } from '../hooks/useSignIn';
 
 export function SignInScreen({
@@ -13,11 +13,7 @@ export function SignInScreen({
   const form = useSignIn();
 
   return (
-    <ScrollView
-      className="flex-1 bg-surface"
-      contentContainerClassName="gap-4 p-6"
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen>
       <Text className="text-3xl font-semibold text-text-primary">
         Welcome back
       </Text>
@@ -76,6 +72,6 @@ export function SignInScreen({
           onPress={onForgotPassword}
         />
       </View>
-    </ScrollView>
+    </Screen>
   );
 }

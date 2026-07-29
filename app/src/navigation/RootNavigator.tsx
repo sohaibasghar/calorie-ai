@@ -4,9 +4,10 @@ import {
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect } from 'react';
-import { ActivityIndicator, StatusBar, Text, View } from 'react-native';
+import { ActivityIndicator, StatusBar, View } from 'react-native';
 
 import { useAuthStore } from '../store/auth.store';
+import { AppDrawer } from './AppDrawer';
 import { AuthStack } from './AuthStack';
 import { navigationTheme, statusBarStyle, type Appearance } from '../theme';
 import type { RootStackParamList } from './types';
@@ -32,24 +33,6 @@ function Splash() {
       <ActivityIndicator />
     </View>
   );
-}
-
-/**
- * Placeholder for the signed-in branch. `AppDrawer` arrives with T063–T066.
- */
-function Placeholder({ label }: { label: string }) {
-  return (
-    <View className="flex-1 items-center justify-center gap-2 bg-surface p-6">
-      <Text className="text-2xl font-semibold text-text-primary">{label}</Text>
-      <Text className="text-center text-base text-text-secondary">
-        Arrives with a later task in this feature.
-      </Text>
-    </View>
-  );
-}
-
-function AppPlaceholder() {
-  return <Placeholder label="CalorieAI" />;
 }
 
 /**
@@ -91,7 +74,7 @@ export function RootNavigator({ appearance }: { appearance: Appearance }) {
       />
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {status === 'authenticated' ? (
-          <Stack.Screen name="App" component={AppPlaceholder} />
+          <Stack.Screen name="App" component={AppDrawer} />
         ) : (
           <Stack.Screen name="Auth" component={AuthStack} />
         )}

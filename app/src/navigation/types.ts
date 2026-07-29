@@ -28,6 +28,7 @@ export type DrawerParamList = {
   FoodDatabase: undefined;
   Export: undefined;
   Help: undefined;
+  SignOut: undefined;
 };
 
 export type RootStackParamList = {
