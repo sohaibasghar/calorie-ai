@@ -25,6 +25,16 @@ export async function readSession(): Promise<StoredSession | null> {
   if (!stored) {
     return null;
   }
+
+  // Both values must be present. A partially written entry would otherwise
+  // resolve to `authenticated` with blank tokens, putting the person in the
+  // signed-in shell where every request 401s — the session self-heals on the
+  // first refresh failure, but they should never have seen the shell at all
+  // (FR-015, FR-019).
+  if (!stored.username || !stored.password) {
+    return null;
+  }
+
   return { accessToken: stored.username, refreshToken: stored.password };
 }
 

@@ -179,6 +179,12 @@ fine in JS and then fails at `pod install`:
   `react-native-worklets` (its `/plugin` is now just a re-export of
   `react-native-worklets/plugin`).
 
+**A stale simulator keychain survives app reinstalls.** The iOS Simulator's
+keychain is per-device, not per-install, so a session written by an earlier build
+persists and the app launches straight into the signed-in shell — which reads as a
+broken auth guard. `xcrun simctl keychain <udid> reset` before concluding the
+three-state guard is wrong.
+
 **After adding any native module**: `pod install`, then a native rebuild.
 `npm start` alone leaves you on the old binary, which surfaces as
 `Invariant Violation: TurboModuleRegistry.getEnforcing('X') could not be found`.
