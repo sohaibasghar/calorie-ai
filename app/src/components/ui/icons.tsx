@@ -7,6 +7,7 @@ import {
   Download,
   House,
   LogOut,
+  Menu,
   Settings,
   Target,
   User,
@@ -36,6 +37,9 @@ export const Icons = {
   stats: ChartColumn,
   capture: Camera,
   profile: User,
+
+  // Chrome
+  menu: Menu,
 
   // Drawer
   home: House,

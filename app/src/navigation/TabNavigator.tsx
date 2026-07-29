@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
 import { navigatorIcon } from '../components/ui';
 import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
+import { DrawerMenuButton } from './DrawerMenuButton';
 import { CaptureScreen, StatsScreen, TodayScreen } from './placeholders';
 import type { TabParamList } from './types';
 
@@ -21,10 +22,19 @@ const Tabs = createBottomTabNavigator<TabParamList>();
  * Every tab carries an icon **and** its label. Icon-only tabs save a few pixels
  * and cost recognisability — "Capture" is obvious as a camera, "Stats" is not
  * obvious as anything.
+ *
+ * **Every tab header carries the drawer button.** The drawer is otherwise only
+ * reachable by an edge swipe, which is invisible — someone who lives in the tabs
+ * would have no reason to believe Settings, Goals, or Sign out exist at all. The
+ * drawer's own screens get this button from the drawer navigator, but the tabs are
+ * nested inside a drawer screen with `headerShown: false`, so the header here is
+ * the tab navigator's and has to add it.
  */
 export function TabNavigator() {
   return (
-    <Tabs.Navigator screenOptions={{ headerShown: true }}>
+    <Tabs.Navigator
+      screenOptions={{ headerShown: true, headerLeft: DrawerMenuButton }}
+    >
       <Tabs.Screen
         name="Today"
         component={TodayScreen}
