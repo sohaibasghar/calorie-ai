@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHash, randomBytes } from 'node:crypto';
-import { IsNull, Repository, type EntityManager } from 'typeorm';
+import { DataSource, IsNull, Repository, type EntityManager } from 'typeorm';
 
 import { SessionInvalidError } from '../common/errors/domain-error';
 import type { Env } from '../config/env.schema';
@@ -24,6 +24,7 @@ export class SessionService {
     private readonly sessions: Repository<Session>,
     private readonly jwt: JwtService,
     private readonly config: ConfigService<Env, true>,
+    private readonly dataSource: DataSource,
   ) {}
 
   private hash(token: string): string {
@@ -113,14 +114,120 @@ export class SessionService {
   }
 
   /**
-   * Placeholder for rotation with reuse detection, which lands with T056 in
-   * phase 4 together with the app's single-flight refresh interceptor.
+   * Exchanges a refresh token for a new pair, invalidating the presented one
+   * (FR-013).
    *
-   * The two are halves of one mechanism and must be built together: rotation
-   * without client-side serialisation revokes the chain on concurrent refreshes
-   * and signs people out, which is exactly what SC-003 forbids.
+   * **Reuse detection.** Presenting a row that is already rotated or revoked means
+   * one of two things: a client that fired concurrent refreshes, or a stolen
+   * token being replayed. The two are indistinguishable from here, so the safe
+   * response is to revoke the whole chain and force a fresh sign-in. That turns
+   * theft into a detected event rather than a silent, indefinite compromise.
+   *
+   * ⚠️ **This is one half of a mechanism.** The other half is the app's
+   * single-flight refresh interceptor (`app/src/lib/api/client.ts`): without it,
+   * five concurrent 401s produce five refreshes, four present a token the first
+   * already rotated, the chain is revoked, and the person is signed out — exactly
+   * what SC-003 forbids. Neither half is correct alone.
    */
-  rotate(_refreshToken: string): Promise<TokensDto> {
-    return Promise.reject(new SessionInvalidError());
+  async rotate(refreshToken: string): Promise<TokensDto> {
+    const tokenHash = this.hash(refreshToken);
+
+    /**
+     * The transaction only *decides*. It must not revoke and then throw:
+     * throwing rolls the transaction back, which would undo the revocation and
+     * leave reuse detection a silent no-op. Found exactly that way — sequential
+     * rotation passed, a replayed token was rejected, and the chain stayed
+     * live.
+     */
+    const outcome = await this.dataSource.transaction<
+      | { kind: 'ok'; userId: string }
+      | { kind: 'reuse'; sessionId: string }
+      | { kind: 'invalid' }
+    >(async manager => {
+      const repo = manager.getRepository(Session);
+
+      // Locked for the duration: two requests arriving together must not both
+      // read `usedAt IS NULL` and both mint a successor.
+      const row = await repo
+        .createQueryBuilder('s')
+        .setLock('pessimistic_write')
+        .where('s.token_hash = :tokenHash', { tokenHash })
+        .getOne();
+
+      if (!row) {
+        return { kind: 'invalid' };
+      }
+
+      if (row.usedAt !== null || row.revokedAt !== null) {
+        return { kind: 'reuse', sessionId: row.id };
+      }
+
+      if (row.expiresAt.getTime() <= Date.now()) {
+        // Expired is not theft — no chain revocation, just a dead session.
+        return { kind: 'invalid' };
+      }
+
+      await repo.update({ id: row.id }, { usedAt: new Date() });
+      return { kind: 'ok', userId: row.userId };
+    });
+
+    if (outcome.kind === 'reuse') {
+      // Committed in its own transaction, so it survives the rejection below.
+      await this.revokeChainFrom(outcome.sessionId);
+      throw new SessionInvalidError();
+    }
+
+    if (outcome.kind === 'invalid') {
+      throw new SessionInvalidError();
+    }
+
+    const { userId } = outcome;
+
+    // Issued outside the transaction that consumed the old row so a slow JWT
+    // signing operation does not hold the row lock.
+    const tokens = await this.issue(userId);
+
+    await this.sessions.update(
+      { tokenHash },
+      {
+        replacedById: await this.idOfTokenHash(this.hash(tokens.refreshToken)),
+      },
+    );
+
+    return tokens;
+  }
+
+  private async idOfTokenHash(tokenHash: string): Promise<string | null> {
+    const row = await this.sessions.findOne({
+      where: { tokenHash },
+      select: { id: true },
+    });
+    return row?.id ?? null;
+  }
+
+  /**
+   * Revokes the presented row and every successor, following `replaced_by_id`.
+   *
+   * Walking forward revokes the legitimate current session too, which is
+   * intended: when a used token is replayed we cannot tell the thief from the
+   * owner, so both are made to sign in again. The bounded loop guards against a
+   * cycle introduced by a bug — an unbounded walk here would hang a request.
+   */
+  private async revokeChainFrom(startId: string): Promise<void> {
+    const now = new Date();
+    let currentId: string | null = startId;
+    let guard = 0;
+
+    while (currentId && guard < 100) {
+      const row: Session | null = await this.sessions.findOne({
+        where: { id: currentId },
+      });
+      if (!row) {
+        return;
+      }
+      await this.sessions.update({ id: row.id }, { revokedAt: now });
+      currentId = row.replacedById;
+      guard += 1;
+    }
   }
 }

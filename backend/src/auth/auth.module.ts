@@ -11,6 +11,7 @@ import { User } from '../database/entities/user.entity';
 import { GoogleIdentityAdapter } from '../integrations/identity/google-identity.adapter';
 import { NodemailerAdapter } from '../integrations/mail/nodemailer.adapter';
 import { UsersModule } from '../users/users.module';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { Argon2PasswordHasher } from './argon2-password-hasher';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -47,7 +48,10 @@ import { SessionService } from './session.service';
     { provide: PasswordHasherPort, useClass: Argon2PasswordHasher },
     { provide: GoogleIdentityPort, useClass: GoogleIdentityAdapter },
     { provide: MailerPort, useClass: NodemailerAdapter },
+    JwtAuthGuard,
   ],
-  exports: [SessionService],
+  // JwtModule is exported so a feature importing AuthModule can use the guard
+  // without registering the JWT secret a second time.
+  exports: [SessionService, JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}

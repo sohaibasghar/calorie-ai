@@ -128,16 +128,16 @@ description: "Task list for 001-foundation"
 
 ### Backend
 
-- [ ] T056 [backend] Implement session issue, rotation, and reuse detection in `backend/src/auth/session.service.ts`: opaque refresh token stored as a SHA-256 hash, rotated on every exchange, and presenting an already-used or revoked row revokes the whole `replaced_by_id` chain (FR-013, research §5)
-- [ ] T057 [backend] Add refresh and logout routes to `backend/src/auth/auth.controller.ts`; logout is idempotent and returns 204 for an unknown or already-revoked token
-- [ ] T058 [P] [backend] Implement `JwtAuthGuard` in `backend/src/common/guards/jwt-auth.guard.ts` returning `unauthenticated` for a missing or invalid access token, and apply it to protected routes
+- [x] T056 [backend] Implement session issue, rotation, and reuse detection in `backend/src/auth/session.service.ts`: opaque refresh token stored as a SHA-256 hash, rotated on every exchange, and presenting an already-used or revoked row revokes the whole `replaced_by_id` chain (FR-013, research §5)
+- [x] T057 [backend] Add refresh and logout routes to `backend/src/auth/auth.controller.ts`; logout is idempotent and returns 204 for an unknown or already-revoked token
+- [x] T058 [P] [backend] Implement `JwtAuthGuard` in `backend/src/common/guards/jwt-auth.guard.ts` returning `unauthenticated` for a missing or invalid access token, and apply it to protected routes
 
 ### App
 
-- [ ] T059 [app] Implement single-flight refresh in the `app/src/lib/api/client.ts` response interceptor: the first 401 starts the refresh and stores its promise, concurrent 401s await that same promise then replay their original request. **The refresh call itself must bypass the interceptor** or a failing refresh recurses (FR-012, SC-003)
-- [ ] T060 [app] Implement session persistence and restore: write tokens to keychain on sign-in, read them at launch to resolve the three-state store, and clear them on sign-out regardless of the logout response (FR-014, FR-016)
-- [ ] T061 [app] Handle terminal session failure — on `session_invalid` from refresh, clear keychain, return to `anonymous`, and explain why; no partially-signed-in state reachable (Story 2 scenario 4)
-- [ ] T062 [app] Re-run `npm run api:types` after T057's contract additions and commit the regenerated `app/src/lib/api/generated.ts`
+- [x] T059 [app] Implement single-flight refresh in the `app/src/lib/api/client.ts` response interceptor: the first 401 starts the refresh and stores its promise, concurrent 401s await that same promise then replay their original request. **The refresh call itself must bypass the interceptor** or a failing refresh recurses (FR-012, SC-003)
+- [x] T060 [app] Implement session persistence and restore: write tokens to keychain on sign-in, read them at launch to resolve the three-state store, and clear them on sign-out regardless of the logout response (FR-014, FR-016)
+- [x] T061 [app] Handle terminal session failure — on `session_invalid` from refresh, clear keychain, return to `anonymous`, and explain why; no partially-signed-in state reachable (Story 2 scenario 4)
+- [x] T062 [app] Re-run `npm run api:types` after T057's contract additions — **no-op, verified**: T056/T057 changed only `rotate`'s behaviour, not the `TokensResponseDto` shape, so the re-emitted `openapi.json` was byte-identical and `generated.ts` needed no change
 
 **Checkpoint**: quickstart steps 6–9 pass, including the concurrent-refresh count.
 
