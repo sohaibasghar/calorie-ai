@@ -239,6 +239,7 @@ Bare React Native CLI. **No Expo, no Expo modules, no `expo-*` package anywhere 
 | API types | **openapi-typescript** | §3.1. Dev dependency only |
 | Styling | **NativeWind v4** | Tailwind you already know from Next.js. Works on bare RN via the babel/metro plugins |
 | Components | **react-native-reusables** | shadcn/ui pattern for RN — copy-paste, you own the code. Matches your design-fidelity concerns better than a black-box library |
+| Icons | **lucide-react-native** on **react-native-svg** | Typed components that take a `color` prop, so an icon is fed a semantic token rather than a literal. Chosen over `react-native-vector-icons` because that needs font assets linked and named glyph strings; this is also what react-native-reusables assumes |
 | Lists | **@shopify/flash-list** | History thumbnail grids will jank on FlatList |
 | Images | **react-native-fast-image** | Disk+memory cache. Critical for an image-heavy app (this is the `expo-image` replacement) |
 | Fast KV | **react-native-mmkv** | Query persister backing store; far faster than AsyncStorage |
@@ -523,7 +524,7 @@ One caveat: `npm run test:e2e` boots `AppModule` and therefore needs a valid env
 - TanStack Query: provider, MMKV persister (queries only), lifecycle managers wired (§4)
 - `openapi.json` snapshot committed + `api:types` script producing `generated.ts`
 - Zustand auth store + keychain token persistence, session restore on cold start
-- NativeWind + two-layer design tokens (raw palette + semantic roles per appearance) + react-native-reusables base set (Button, Input, Card, Sheet, Toast, Skeleton)
+- NativeWind + two-layer design tokens (raw palette + semantic roles per appearance) + react-native-reusables base set (Button, Input, Card, Sheet, Toast, Skeleton) and the lucide icon set, aliased in `components/ui/icons.tsx` by meaning rather than by glyph
 - Light and dark appearances across every screen including signed-out ones, with a light/dark/follow-device preference persisted per device and applied before first paint; React Navigation's theme and the status bar driven from the same tokens
 - Error boundary, toast host, offline banner
 - Auth screens: sign-in, sign-up, forgot password

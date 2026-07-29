@@ -148,7 +148,8 @@ crashes the run on any `.js` file. Revisit when upstream bumps it.
 
 **app/** — React Navigation v7 (native-stack + bottom-tabs + drawer) · TanStack
 Query v5, MMKV-persisted queries · Zustand (client state only) · Axios ·
-NativeWind v4 + react-native-reusables · FlashList · react-native-fast-image ·
+NativeWind v4 + react-native-reusables · lucide-react-native on
+react-native-svg (icons) · FlashList · react-native-fast-image ·
 react-native-keychain · react-native-vision-camera (arrives with the photo
 feature, not before) · reanimated · jest (two projects: node env for
 `src/domain`, RN preset for components)

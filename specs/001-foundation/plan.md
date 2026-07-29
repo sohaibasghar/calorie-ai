@@ -19,7 +19,7 @@ Sequencing is backend first: it lands endpoints and emits `openapi.json`; the ap
 
 *backend*: NestJS 11 · TypeORM **1.1.0** + `@nestjs/typeorm` 11 · `pg` 8 · `nestjs-zod` 5 + zod 4 · `@nestjs/swagger` 11 · `@nestjs/jwt` 11 · `argon2` 0.45 (argon2id) · `google-auth-library` 10 · `@nestjs/throttler` 6 · `nodemailer` 9 · `@nestjs/config` 4 (already installed)
 
-*app*: React Navigation 7 (`native-stack` 7.18, `bottom-tabs` 7.18, `drawer` 7.13) · `react-native-screens` 4.26 · `react-native-gesture-handler` 3.1 · `react-native-reanimated` 4.5 · `react-native-safe-area-context` 5.8 · TanStack Query 5.101 + `react-query-persist-client` · `react-native-mmkv` 4.3 · `react-native-keychain` 10 · `@react-native-google-signin/google-signin` 16.1 · Axios 1.18 · Zustand 5 · NativeWind 4.2 + **tailwindcss 3.4.19 (not 4.x — see research)** · `openapi-typescript` 7.13 (dev) · `@testing-library/react-native` 14
+*app*: React Navigation 7 (`native-stack` 7.18, `bottom-tabs` 7.18, `drawer` 7.13) · `react-native-screens` 4.26 · `react-native-gesture-handler` 3.1 · `react-native-reanimated` 4.5 · `react-native-safe-area-context` 5.8 · TanStack Query 5.101 + `react-query-persist-client` · `react-native-mmkv` 4.3 · `react-native-keychain` 10 · `@react-native-google-signin/google-signin` 16.1 · Axios 1.18 · Zustand 5 · NativeWind 4.2 + **tailwindcss 3.4.19 (not 4.x — see research)** · `react-native-svg` 15.15 + `lucide-react-native` 1.27 (navigator icons) · `openapi-typescript` 7.13 (dev) · `@testing-library/react-native` 14
 
 **Storage**: PostgreSQL (backend, via TypeORM migrations only). MMKV for the app's persisted query cache; OS keychain/keystore for session material. No SQLite, no client write queue.
 

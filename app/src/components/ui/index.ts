@@ -1,5 +1,7 @@
 export { Button } from './Button';
 export { Card } from './Card';
+export { Icons, navigatorIcon } from './icons';
+export type { IconName, NavigatorIconProps } from './icons';
 export { Input } from './Input';
 export { Screen } from './Screen';
 export { Sheet } from './Sheet';
