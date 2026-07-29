@@ -29,11 +29,11 @@ type DrawerEntry = {
  * duplication FR-018 forbids is the one that makes an app feel unsure of itself.
  */
 const ENTRIES: readonly DrawerEntry[] = [
-  { route: 'Settings', label: 'Settings', icon: 'settings' },
   { route: 'Goals', label: 'Goals', icon: 'goals' },
   { route: 'FoodDatabase', label: 'Food database', icon: 'foodDatabase' },
   { route: 'Export', label: 'Export', icon: 'export' },
   { route: 'Help', label: 'Help', icon: 'help' },
+  { route: 'Settings', label: 'Settings', icon: 'settings' },
   { route: 'SignOut', label: 'Sign out', icon: 'signOut' },
 ];
 
