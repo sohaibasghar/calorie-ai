@@ -74,8 +74,14 @@ function AppDrawerContent(props: DrawerContentComponentProps) {
           onPress={() => {
             // Navigates into the nested tab route rather than to a drawer sibling.
             // That is the whole point: the tab navigator stays mounted, so its bar
-            // stays on screen. The drawer closes itself on navigate.
+            // stays on screen.
             props.navigation.navigate('Tabs', { screen: entry.route });
+
+            // **And closes the drawer by hand.** A drawer closes itself when its
+            // own focused route changes; here it never does — `Tabs` is the only
+            // drawer screen, so every item navigates to the route already focused
+            // and the drawer just sits there open over the screen it opened.
+            props.navigation.closeDrawer();
           }}
         />
       ))}
