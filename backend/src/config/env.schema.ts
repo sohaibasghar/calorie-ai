@@ -10,6 +10,21 @@ import { z } from 'zod';
  * Constitution Principle XIII: every secret here stays server-side. Nothing in
  * this file may be mirrored into app/.
  */
+/**
+ * A duration such as `15m` or `30d`.
+ *
+ * Typed as the template literal rather than a plain string so it satisfies the
+ * JWT library's `expiresIn` without a cast — and so a typo like `15x` fails at
+ * boot with every other env problem, instead of at the first sign-in attempt.
+ */
+const durationSchema = z
+  .string()
+  .regex(
+    /^\d+[smhd]$/,
+    'Must be a duration such as 15m, 24h or 30d (number followed by s, m, h or d)',
+  )
+  .transform(value => value as `${number}${'s' | 'm' | 'h' | 'd'}`);
+
 export const envSchema = z.object({
   // ---------------------------------------------------------------- runtime
   NODE_ENV: z
@@ -37,9 +52,9 @@ export const envSchema = z.object({
 
   // ------------------------------------------------------------------- auth
   JWT_ACCESS_SECRET: z.string().min(32),
-  JWT_ACCESS_TTL: z.string().default('15m'),
+  JWT_ACCESS_TTL: durationSchema.default('15m'),
   JWT_REFRESH_SECRET: z.string().min(32),
-  JWT_REFRESH_TTL: z.string().default('30d'),
+  JWT_REFRESH_TTL: durationSchema.default('30d'),
   /** Audience for Google ID token verification (account linking on verified email). */
   GOOGLE_CLIENT_ID: z.string().min(1),
 

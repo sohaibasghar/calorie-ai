@@ -71,6 +71,12 @@ is the only formatter; eslint reports rule violations, never whitespace
 (`eslint-config-prettier` last in both configs, `eslint-plugin-prettier`
 deliberately not used).
 
+`lint-staged` passes `--no-warn-ignored` to eslint. Without it, staging a
+committed-but-eslint-ignored file — `app/src/lib/api/generated.ts` is one —
+produces a *"File ignored because of a matching ignore pattern"* **warning**,
+which `--max-warnings 0` turns into a failed commit. Project-wide `npm run lint`
+never hits this, because it does not name the file explicitly.
+
 `.husky/pre-commit` is a dispatcher and nothing else: it checks which project
 has staged files and runs that project's `lint-staged` with that project's cwd.
 It never lints anything itself. Husky has to live at the git root; the linting

@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ThrottlerException } from '@nestjs/throttler';
 import type { Response } from 'express';
+import { ZodValidationException } from 'nestjs-zod';
 import { ZodError } from 'zod';
 
 import {
@@ -60,18 +61,36 @@ export class AllExceptionsFilter implements ExceptionFilter {
       };
     }
 
-    // nestjs-zod surfaces validation failures as ZodError. Report which fields
-    // failed, since the person can act on that, but nothing about internals.
-    if (exception instanceof ZodError) {
+    // nestjs-zod wraps the ZodError in a ZodValidationException, so a bare
+    // `instanceof ZodError` check misses every request-validation failure and it
+    // falls through to a generic 422 with no field detail. Unwrap first.
+    const zodError =
+      exception instanceof ZodValidationException
+        ? exception.getZodError()
+        : exception;
+
+    if (zodError instanceof ZodError) {
+      const issues = zodError.issues.map(issue => ({
+        path: issue.path.join('.'),
+        message: issue.message,
+      }));
+
+      // FR-002 requires a rejected password to explain itself. `password_too_weak`
+      // is a documented code (contracts/endpoints.md), so surface it rather than a
+      // generic validation error the app cannot give specific wording for.
+      const passwordIssue = issues.find(issue => issue.path === 'password');
+      if (passwordIssue) {
+        return {
+          code: 'password_too_weak',
+          message: passwordIssue.message,
+          details: { field: 'password' },
+        };
+      }
+
       return {
         code: 'validation_failed',
         message: 'Some of those values are not valid.',
-        details: {
-          issues: exception.issues.map(issue => ({
-            path: issue.path.join('.'),
-            message: issue.message,
-          })),
-        },
+        details: { issues },
       };
     }
 

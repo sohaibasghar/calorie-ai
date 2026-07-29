@@ -89,30 +89,30 @@ description: "Task list for 001-foundation"
 
 ### Backend
 
-- [ ] T035 [P] [backend] Declare the auth ports in `backend/src/auth/ports/`: `google-identity.port.ts`, `mailer.port.ts`, `password-hasher.port.ts` — external systems only (Principle VIII — application code depends on these, never an SDK)
-- [ ] T036 [P] [backend] Implement `UsersService` skeleton in `backend/src/users/users.service.ts` injecting the `User` repository directly
-- [ ] T037 [P] [backend] Implement the argon2id hasher in `backend/src/auth/argon2-password-hasher.ts`, with the chosen cost parameters commented as a security decision (research §4)
-- [ ] T038 [P] [backend] Implement the Google adapter in `backend/src/integrations/identity/google-identity.adapter.ts` verifying signature, issuer, audience against `GOOGLE_CLIENT_ID`, and expiry; return subject, email, and the provider's `email_verified` claim
-- [ ] T039 [P] [backend] Implement the mailer adapter in `backend/src/integrations/mail/nodemailer.adapter.ts` from `SMTP_URL` and `MAIL_FROM`
-- [ ] T040 [P] [backend] Wire `TypeOrmModule.forFeature` in `backend/src/auth/auth.module.ts` and `backend/src/users/users.module.ts`; services inject repositories directly (no repository ports — constitution 3.1.0)
-- [ ] T041 [P] [backend] Define the auth and user zod contracts in `backend/src/contracts/auth.contract.ts` and `user.contract.ts` — register, login, google, refresh, logout, reset-request, reset, and the `User`, `Tokens`, `Session` shapes from contracts/endpoints.md
-- [ ] T042 [backend] Implement registration in `backend/src/auth/auth.service.ts`: create user + identity + first session in **one transaction**, reject a taken address with `email_already_registered`, enforce the 12-character minimum (FR-001, FR-002, FR-006, FR-009)
-- [ ] T043 [backend] Implement password sign-in in the same service, returning `invalid_credentials` identically for an unknown address and a wrong password, and for an address held by a Google account (contracts/endpoints.md)
-- [ ] T044 [backend] Implement Google sign-in in the same service: sign in an existing Google identity, create an account for a new address, and **refuse with `identity_route_conflict`** when the address belongs to a password account — creating no second account (FR-007, FR-008, SC-011)
-- [ ] T045 [backend] Implement password reset in `backend/src/auth/password-reset.service.ts`: identical response and timing for registered and unregistered addresses, rate limit applied **before** the account lookup, lookup and send off the request path, single-use expiring token, and revoke the user's sessions on success (FR-010, FR-011, FR-031)
-- [ ] T046 [backend] Implement the auth controller in `backend/src/auth/auth.controller.ts` for register, login, google, reset-request, and reset, with per-route throttles
-- [ ] T047 [backend] Implement the health module in `backend/src/health/` returning `{status, database}` and 503 when the database is unreachable
-- [ ] T048 [backend] Run `npm run openapi:emit` and commit `backend/openapi.json`
+- [x] T035 [P] [backend] Declare the auth ports in `backend/src/auth/ports/`: `google-identity.port.ts`, `mailer.port.ts`, `password-hasher.port.ts` — external systems only (Principle VIII — application code depends on these, never an SDK)
+- [x] T036 [P] [backend] Implement `UsersService` skeleton in `backend/src/users/users.service.ts` injecting the `User` repository directly
+- [x] T037 [P] [backend] Implement the argon2id hasher in `backend/src/auth/argon2-password-hasher.ts`, with the chosen cost parameters commented as a security decision (research §4)
+- [x] T038 [P] [backend] Implement the Google adapter in `backend/src/integrations/identity/google-identity.adapter.ts` verifying signature, issuer, audience against `GOOGLE_CLIENT_ID`, and expiry; return subject, email, and the provider's `email_verified` claim
+- [x] T039 [P] [backend] Implement the mailer adapter in `backend/src/integrations/mail/nodemailer.adapter.ts` from `SMTP_URL` and `MAIL_FROM`
+- [x] T040 [P] [backend] Wire `TypeOrmModule.forFeature` in `backend/src/auth/auth.module.ts` and `backend/src/users/users.module.ts`; services inject repositories directly (no repository ports — constitution 3.1.0)
+- [x] T041 [P] [backend] Define the auth and user zod contracts in `backend/src/contracts/auth.contract.ts` and `user.contract.ts` — register, login, google, refresh, logout, reset-request, reset, and the `User`, `Tokens`, `Session` shapes from contracts/endpoints.md
+- [x] T042 [backend] Implement registration in `backend/src/auth/auth.service.ts`: create user + identity + first session in **one transaction**, reject a taken address with `email_already_registered`, enforce the 12-character minimum (FR-001, FR-002, FR-006, FR-009)
+- [x] T043 [backend] Implement password sign-in in the same service, returning `invalid_credentials` identically for an unknown address and a wrong password, and for an address held by a Google account (contracts/endpoints.md)
+- [x] T044 [backend] Implement Google sign-in in the same service: sign in an existing Google identity, create an account for a new address, and **refuse with `identity_route_conflict`** when the address belongs to a password account — creating no second account (FR-007, FR-008, SC-011)
+- [x] T045 [backend] Implement password reset in `backend/src/auth/password-reset.service.ts`: identical response and timing for registered and unregistered addresses, rate limit applied **before** the account lookup, lookup and send off the request path, single-use expiring token, and revoke the user's sessions on success (FR-010, FR-011, FR-031)
+- [x] T046 [backend] Implement the auth controller in `backend/src/auth/auth.controller.ts` for register, login, google, reset-request, and reset, with per-route throttles
+- [x] T047 [backend] Implement the health module in `backend/src/health/` returning `{status, database}` and 503 when the database is unreachable
+- [x] T048 [backend] Run `npm run openapi:emit` and commit `backend/openapi.json`
 
 ### App
 
-- [ ] T049 [app] Copy `backend/openapi.json` to `app/openapi.json`, run `npm run api:types`, and commit both plus `app/src/lib/api/generated.ts` (Principle VI — never hand-edit the generated file)
-- [ ] T050 [P] [app] Implement typed endpoint functions in `app/src/lib/api/endpoints/auth.ts` against the generated types
-- [ ] T051 [P] [app] Implement auth query hooks in `app/src/features/auth/api/` — `useRegister`, `useLogin`, `useGoogleSignIn`, `useRequestPasswordReset`, `useResetPassword`. Fetching and cache invalidation only, no business rules (Principle I)
-- [ ] T052 [app] Implement the orchestration hooks in `app/src/features/auth/hooks/` — `useSignUp`, `useSignIn`, `useForgotPassword` — composing the query hooks with the auth store and exposing a flat interface
-- [ ] T053 [P] [app] Build the auth screens in `app/src/features/auth/screens/`: `SignInScreen.tsx`, `SignUpScreen.tsx`, `ForgotPasswordScreen.tsx`. Each imports exactly one feature hook plus UI components and types (Principle I). **Correct in both appearances** — signed-out surfaces are the easiest to leave light-only
-- [ ] T054 [app] Create `app/src/navigation/AuthStack.tsx` and render it from the `anonymous` branch of `RootNavigator`, with no reachable route back into the shell (FR-022)
-- [ ] T055 [app] Surface `identity_route_conflict` on the sign-in screen as a message naming the route to use, and `email_already_registered` on sign-up offering sign-in and reset (FR-009, SC-012)
+- [x] T049 [app] Copy `backend/openapi.json` to `app/openapi.json`, run `npm run api:types`, and commit both plus `app/src/lib/api/generated.ts` (Principle VI — never hand-edit the generated file)
+- [x] T050 [P] [app] Implement typed endpoint functions in `app/src/lib/api/endpoints/auth.ts` against the generated types
+- [x] T051 [P] [app] Implement auth query hooks in `app/src/features/auth/api/` — `useRegister`, `useLogin`, `useGoogleSignIn`, `useRequestPasswordReset`, `useResetPassword`. Fetching and cache invalidation only, no business rules (Principle I)
+- [x] T052 [app] Implement the orchestration hooks in `app/src/features/auth/hooks/` — `useSignUp`, `useSignIn`, `useForgotPassword` — composing the query hooks with the auth store and exposing a flat interface
+- [x] T053 [P] [app] Build the auth screens in `app/src/features/auth/screens/`: `SignInScreen.tsx`, `SignUpScreen.tsx`, `ForgotPasswordScreen.tsx`. Each imports exactly one feature hook plus UI components and types (Principle I). **Correct in both appearances** — signed-out surfaces are the easiest to leave light-only
+- [x] T054 [app] Create `app/src/navigation/AuthStack.tsx` and render it from the `anonymous` branch of `RootNavigator`, with no reachable route back into the shell (FR-022)
+- [x] T055 [app] Surface `identity_route_conflict` on the sign-in screen as a message naming the route to use, and `email_already_registered` on sign-up offering sign-in and reset (FR-009, SC-012)
 
 **Checkpoint**: registration and sign-in work by both routes on a device; the wrong route is refused with an actionable message; password reset completes.
 

@@ -5,7 +5,7 @@ import axios, {
 } from 'axios';
 
 import { env } from '../../config/env';
-import { ApiError, normaliseError } from './errors';
+import { ApiError, normaliseError } from '../errors';
 
 /**
  * The HTTP client. Every request goes through here so auth, refresh, and error

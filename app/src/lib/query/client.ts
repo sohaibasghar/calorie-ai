@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 
-import { isRetryableFailure } from '../api/errors';
+import { isRetryableFailure } from '../errors';
 
 /**
  * The single QueryClient. Server state lives here and nowhere else

@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StatusBar, Text, View } from 'react-native';
 
 import { useAuthStore } from '../store/auth.store';
+import { AuthStack } from './AuthStack';
 import { navigationTheme, statusBarStyle, type Appearance } from '../theme';
 import type { RootStackParamList } from './types';
 
@@ -34,10 +35,7 @@ function Splash() {
 }
 
 /**
- * Placeholders for the two branches. `AuthStack` arrives with T054 and
- * `AppDrawer` with T063–T066; these exist so the three-state switch below is
- * complete and runnable at the end of the foundational phase, without creating
- * files a later task owns.
+ * Placeholder for the signed-in branch. `AppDrawer` arrives with T063–T066.
  */
 function Placeholder({ label }: { label: string }) {
   return (
@@ -48,10 +46,6 @@ function Placeholder({ label }: { label: string }) {
       </Text>
     </View>
   );
-}
-
-function AuthPlaceholder() {
-  return <Placeholder label="Sign in" />;
 }
 
 function AppPlaceholder() {
@@ -99,7 +93,7 @@ export function RootNavigator({ appearance }: { appearance: Appearance }) {
         {status === 'authenticated' ? (
           <Stack.Screen name="App" component={AppPlaceholder} />
         ) : (
-          <Stack.Screen name="Auth" component={AuthPlaceholder} />
+          <Stack.Screen name="Auth" component={AuthStack} />
         )}
       </Stack.Navigator>
     </NavigationContainer>
