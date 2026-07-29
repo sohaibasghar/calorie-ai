@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import { ApiError } from '../../../lib/errors';
+import { failureCopy } from '../../../lib/failure-copy';
 import { useRequestPasswordReset } from '../api/useAuthMutations';
 
 export function useForgotPassword() {
@@ -26,6 +27,6 @@ export function useForgotPassword() {
      * confirmation copy must not imply one was found.
      */
     sent,
-    formError: failure?.message,
+    formError: failure ? failureCopy(failure.code) : undefined,
   };
 }

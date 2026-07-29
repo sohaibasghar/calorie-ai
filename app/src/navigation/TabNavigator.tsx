@@ -1,11 +1,7 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
-import {
-  CaptureScreen,
-  ProfilePlaceholderScreen,
-  StatsScreen,
-  TodayScreen,
-} from './placeholders';
+import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
+import { CaptureScreen, StatsScreen, TodayScreen } from './placeholders';
 import type { TabParamList } from './types';
 
 const Tabs = createBottomTabNavigator<TabParamList>();
@@ -27,7 +23,7 @@ export function TabNavigator() {
       <Tabs.Screen name="Today" component={TodayScreen} />
       <Tabs.Screen name="Stats" component={StatsScreen} />
       <Tabs.Screen name="Capture" component={CaptureScreen} />
-      <Tabs.Screen name="Profile" component={ProfilePlaceholderScreen} />
+      <Tabs.Screen name="Profile" component={ProfileScreen} />
     </Tabs.Navigator>
   );
 }

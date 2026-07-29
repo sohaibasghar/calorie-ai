@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { JwtAuthModule } from '../common/guards/jwt-auth.module';
 import { User } from '../database/entities/user.entity';
+import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 
 /**
@@ -11,7 +13,8 @@ import { UsersService } from './users.service';
  * one place.
  */
 @Module({
-  imports: [TypeOrmModule.forFeature([User])],
+  imports: [TypeOrmModule.forFeature([User]), JwtAuthModule],
+  controllers: [UsersController],
   providers: [UsersService],
   exports: [UsersService, TypeOrmModule],
 })

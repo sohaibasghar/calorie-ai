@@ -1,17 +1,14 @@
 import { Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import type { Env } from '../config/env.schema';
 import { Identity } from '../database/entities/identity.entity';
 import { PasswordReset } from '../database/entities/password-reset.entity';
 import { Session } from '../database/entities/session.entity';
 import { User } from '../database/entities/user.entity';
 import { GoogleIdentityAdapter } from '../integrations/identity/google-identity.adapter';
 import { NodemailerAdapter } from '../integrations/mail/nodemailer.adapter';
+import { JwtAuthModule } from '../common/guards/jwt-auth.module';
 import { UsersModule } from '../users/users.module';
-import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { Argon2PasswordHasher } from './argon2-password-hasher';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -33,12 +30,9 @@ import { SessionService } from './session.service';
   imports: [
     TypeOrmModule.forFeature([User, Identity, Session, PasswordReset]),
     UsersModule,
-    JwtModule.registerAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService<Env, true>) => ({
-        secret: config.get('JWT_ACCESS_SECRET', { infer: true }),
-      }),
-    }),
+    // Brings JwtService and the guard. Registering JwtModule here as well would
+    // mean two places knowing the access-token secret.
+    JwtAuthModule,
   ],
   controllers: [AuthController],
   providers: [
@@ -48,10 +42,11 @@ import { SessionService } from './session.service';
     { provide: PasswordHasherPort, useClass: Argon2PasswordHasher },
     { provide: GoogleIdentityPort, useClass: GoogleIdentityAdapter },
     { provide: MailerPort, useClass: NodemailerAdapter },
-    JwtAuthGuard,
   ],
-  // JwtModule is exported so a feature importing AuthModule can use the guard
-  // without registering the JWT secret a second time.
-  exports: [SessionService, JwtAuthGuard, JwtModule],
+  // JwtAuthModule is re-exported so a feature importing AuthModule gets the
+  // guard (and JwtService) too, without needing to know where they come from.
+  // Exporting JwtModule as well would be rejected: a module may only export what
+  // it imports or provides, and AuthModule no longer imports JwtModule directly.
+  exports: [SessionService, JwtAuthModule],
 })
 export class AuthModule {}

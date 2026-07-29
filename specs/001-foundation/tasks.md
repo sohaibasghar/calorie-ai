@@ -165,12 +165,12 @@ description: "Task list for 001-foundation"
 
 **Independent Test**: In airplane mode, exercise a read and a write; confirm the banner, the cached read, and a retryable write failure that does not appear saved.
 
-- [ ] T068 [P] [app] Build `Toast.tsx` and `Sheet.tsx` in `app/src/components/ui/` on semantic tokens, and mount a toast host above the navigator
-- [ ] T069 [P] [app] Build `app/src/components/OfflineBanner.tsx`, driven by the NetInfo-backed `onlineManager` state, visible wherever a connectivity-requiring action is reachable and appearing within 2 seconds (FR-023, SC-004)
-- [ ] T070 [P] [app] Build `app/src/components/ErrorBoundary.tsx` presenting a recoverable screen with a way forward, and mount it above the navigator (FR-026)
-- [ ] T071 [app] Wrap the app in `PersistQueryClientProvider` so cached content renders before any network response, and confirm no screen shows a spinner or empty state for data already retrieved (FR-024, SC-006)
-- [ ] T072 [app] Implement the offline write path: a data-changing action without connectivity fails with an explicit retryable message, is never queued, and the display reverts to the last stored value rather than showing the unsaved change as applied (FR-025, SC-005)
-- [ ] T073 [app] Map every backend error code from contracts/README.md to specific user-facing wording, with a generic fallback only for `internal_error` (FR-027)
+- [X] T068 [P] [app] Build `Toast.tsx` and `Sheet.tsx` in `app/src/components/ui/` on semantic tokens, and mount a toast host above the navigator
+- [X] T069 [P] [app] Build `app/src/components/OfflineBanner.tsx`, driven by the NetInfo-backed `onlineManager` state, visible wherever a connectivity-requiring action is reachable and appearing within 2 seconds (FR-023, SC-004)
+- [X] T070 [P] [app] Build `app/src/components/ErrorBoundary.tsx` presenting a recoverable screen with a way forward, and mount it above the navigator (FR-026)
+- [X] T071 [app] Wrap the app in `PersistQueryClientProvider` so cached content renders before any network response, and confirm no screen shows a spinner or empty state for data already retrieved (FR-024, SC-006)
+- [X] T072 [app] Implement the offline write path: a data-changing action without connectivity fails with an explicit retryable message, is never queued, and the display reverts to the last stored value rather than showing the unsaved change as applied (FR-025, SC-005)
+- [X] T073 [app] Map every backend error code from contracts/README.md to specific user-facing wording, with a generic fallback only for `internal_error` (FR-027)
 
 **Checkpoint**: quickstart steps 14–17 pass.
 
@@ -184,18 +184,18 @@ description: "Task list for 001-foundation"
 
 ### Backend
 
-- [ ] T074 [backend] Implement `UsersService` in `backend/src/users/users.service.ts` against the user repository port, with display-name validation (≤80 chars, trimmed)
-- [ ] T075 [backend] Implement `GET /users/me` and `PATCH /users/me` in `backend/src/users/users.controller.ts`, guarded, returning `validation_failed` with a stated reason on an invalid name
-- [ ] T076 [backend] Run `npm run openapi:emit` and commit the updated `backend/openapi.json`
+- [X] T074 [backend] Implement `UsersService` in `backend/src/users/users.service.ts` against the user repository port, with display-name validation (≤80 chars, trimmed)
+- [X] T075 [backend] Implement `GET /users/me` and `PATCH /users/me` in `backend/src/users/users.controller.ts`, guarded, returning `validation_failed` with a stated reason on an invalid name
+- [X] T076 [backend] Run `npm run openapi:emit` and commit the updated `backend/openapi.json`
 
 ### App
 
-- [ ] T077 [app] Copy the snapshot to `app/openapi.json`, run `npm run api:types`, commit the regenerated types
-- [ ] T078 [P] [app] Implement `app/src/features/profile/api/useMe.ts` and `useUpdateMe.ts` — query and mutation only, with cache invalidation
-- [ ] T079 [P] [app] Implement `app/src/features/profile/services/display-name.service.ts` — pure validation, no React import (Principle I)
-- [ ] T080 [app] Implement `app/src/features/profile/hooks/useProfile.ts` composing the query hooks and the service into a flat interface (depends on T078, T079)
-- [ ] T081 [app] Implement `app/src/features/profile/screens/ProfileScreen.tsx` importing exactly one feature hook plus UI components — the worked example of the four-layer pattern
-- [ ] T082 [app] Verify `npm run lint` passes with the boundary rules active on these real files; a screen importing a service or a query hook must fail (Principle I)
+- [X] T077 [app] Copy the snapshot to `app/openapi.json`, run `npm run api:types`, commit the regenerated types
+- [X] T078 [P] [app] Implement `app/src/features/profile/api/useMe.ts` and `useUpdateMe.ts` — query and mutation only, with cache invalidation
+- [X] T079 [P] [app] Implement `app/src/features/profile/services/display-name.service.ts` — pure validation, no React import (Principle I)
+- [X] T080 [app] Implement `app/src/features/profile/hooks/useProfile.ts` composing the query hooks and the service into a flat interface (depends on T078, T079)
+- [X] T081 [app] Implement `app/src/features/profile/screens/ProfileScreen.tsx` importing exactly one feature hook plus UI components — the worked example of the four-layer pattern
+- [X] T082 [app] Verify `npm run lint` passes with the boundary rules active on these real files; a screen importing a service or a query hook must fail (Principle I)
 
 **Checkpoint**: quickstart steps 18–19 pass, and the boundary lint rules are proven against real code rather than fixtures.
 

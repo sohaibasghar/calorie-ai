@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import { ApiError } from '../../../lib/errors';
+import { failureCopy } from '../../../lib/failure-copy';
 import { useAuthStore } from '../../../store/auth.store';
 import { useGoogleSignIn, useLogin } from '../api/useAuthMutations';
 
@@ -64,7 +65,7 @@ export function useSignIn() {
       failure?.code === 'identity_route_conflict' ? failure.message : undefined,
     formError:
       failure && failure.code !== 'identity_route_conflict'
-        ? failure.message
+        ? failureCopy(failure.code)
         : undefined,
   };
 }

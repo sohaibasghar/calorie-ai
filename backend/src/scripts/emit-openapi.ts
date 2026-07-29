@@ -15,9 +15,18 @@ import { buildSwaggerDocument } from '../swagger';
  *
  * Uses `NestFactory.create` without listening — the document is built from the
  * module graph, so no port is bound and this is safe to run in CI.
+ *
+ * `abortOnError: false` is load-bearing. By default Nest logs a module-graph
+ * error and terminates the process itself; combined with `logger: false` that
+ * produces an exit code of 1 and **no output whatsoever**, which reads as "the
+ * script silently did nothing". With it off, the failure arrives as a rejection
+ * the catch below can print.
  */
 async function emit(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { logger: false });
+  const app = await NestFactory.create(AppModule, {
+    logger: false,
+    abortOnError: false,
+  });
   await app.init();
 
   const document = buildSwaggerDocument(app);
@@ -31,4 +40,13 @@ async function emit(): Promise<void> {
   );
 }
 
-void emit();
+/**
+ * Explicit catch rather than `void emit()`: a floating rejection here exited 1
+ * while printing nothing, which reads as "the script did nothing" — the worst
+ * possible failure for the step the app's types are generated from.
+ */
+emit().catch((error: unknown) => {
+  console.error('Failed to emit openapi.json');
+  console.error(error);
+  process.exit(1);
+});

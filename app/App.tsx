@@ -10,6 +10,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 // NativeWind's compiled stylesheet. Imported once, here, and nowhere else.
 import './src/theme/global.css';
 
+import { ConnectivityFrame } from './src/components/ConnectivityFrame';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { ToastHost } from './src/components/ToastHost';
 import { queryClient } from './src/lib/query/client';
 import { mmkvPersister } from './src/lib/query/persister';
 import { setupQueryLifecycle } from './src/lib/query/setup';
@@ -51,7 +54,23 @@ function App() {
             else (constitution XVI).
           */}
           <ThemeProvider appearance="light">
-            <RootNavigator appearance="light" />
+            {/*
+              Order matters. ErrorBoundary is outermost so a render failure
+              anywhere below shows the recovery screen rather than a blank one
+              (FR-026), but it is *inside* ThemeProvider so that screen is
+              themed. ToastHost sits above the navigator so a failure message
+              survives navigation (FR-025). ConnectivityFrame wraps the
+              navigator rather than living inside a screen, so the offline
+              banner stays visible everywhere while connectivity is down
+              (FR-023).
+            */}
+            <ErrorBoundary>
+              <ToastHost>
+                <ConnectivityFrame>
+                  <RootNavigator appearance="light" />
+                </ConnectivityFrame>
+              </ToastHost>
+            </ErrorBoundary>
           </ThemeProvider>
         </PersistQueryClientProvider>
       </SafeAreaProvider>

@@ -83,3 +83,23 @@ export class UnauthenticatedError extends DomainError {
     super('unauthenticated', 'You need to be signed in to do that.');
   }
 }
+
+/**
+ * Display name outside the stated bounds (FR-036).
+ *
+ * `validation_failed` rather than a bespoke code: from the app's point of view
+ * this is a field that needs fixing, which is what that code already means. The
+ * `field` detail is what lets the screen mark the input rather than show a banner.
+ */
+export class DisplayNameInvalidError extends DomainError {
+  constructor(reason: string) {
+    super('validation_failed', reason, { field: 'displayName' });
+  }
+}
+
+/** Requested record does not exist, or is not this person's to read. */
+export class NotFoundError extends DomainError {
+  constructor(message = 'That is not available.') {
+    super('not_found', message);
+  }
+}
